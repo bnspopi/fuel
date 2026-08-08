@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AETHER — Real-Time Fuel Intelligence</title>
+<meta name="description" content="Real-time fuel intelligence that stops theft, kills waste, and turns every liter into profit.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<style>
+/* ============================================================
+   AETHER DESIGN SYSTEM
+   Deep cinematic dark · electric cyan · warning amber
+   ============================================================ */
+:root{
+  --bg:#05070A;
+  --bg-2:#080D16;
+  --navy:#0A1220;
+  --panel:rgba(13,22,38,.55);
+  --line:rgba(0,240,255,.12);
+  --line-soft:rgba(255,255,255,.07);
+  --cyan:#00F0FF;
+  --cyan-dim:rgba(0,240,255,.55);
+  --amber:#FF9F1C;
+  --red:#FF3B5C;
+  --green:#2BE6A8;
+  --white:#F5F8FF;
+  --mute:#8B98B0;
+  --font-display:'Space Grotesk',sans-serif;
+  --font-body:'Inter',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --r-lg:20px; --r-md:14px; --r-sm:9px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:auto}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{
+  background:var(--bg);
+  color:var(--white);
+  font-family:var(--font-body);
+  font-weight:300;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  cursor:default;
+}
+::selection{background:rgba(0,240,255,.25);color:#fff}
+img{max-width:100%}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+
+/* ---- film grain + vignette ---- */
+.grain{position:fixed;inset:-100px;pointer-events:none;z-index:200;opacity:.5;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 300 300' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  animation:grain 8s steps(10) infinite;}
+@keyframes grain{
+  0%,100%{transform:translate(0,0)}10%{transform:translate(-4%,-6%)}30%{transform:translate(3%,-4%)}
+  50%{transform:translate(-5%,5%)}70%{transform:translate(6%,2%)}90%{transform:translate(-2%,6%)}}
+.vignette{position:fixed;inset:0;pointer-events:none;z-index:150;
+  background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(2,4,8,.55) 100%)}
+
+/* ---- custom cursor ---- */
+.cursor-dot{position:fixed;top:0;left:0;width:6px;height:6px;border-radius:50%;background:var(--cyan);
+  pointer-events:none;z-index:500;transform:translate(-50%,-50%);mix-blend-mode:screen}
+.cursor-ring{position:fixed;top:0;left:0;width:34px;height:34px;border-radius:50%;
+  border:1px solid rgba(0,240,255,.4);pointer-events:none;z-index:499;transform:translate(-50%,-50%);
+  transition:width .25s var(--ease-out),height .25s var(--ease-out),border-color .25s}
+.cursor-ring.is-hover{width:56px;height:56px;border-color:rgba(0,240,255,.9)}
+@media(pointer:coarse){.cursor-dot,.cursor-ring{display:none}}
+
+/* ---- typography scale ---- */
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+  color:var(--cyan);display:inline-flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:26px;height:1px;background:var(--cyan)}
+.h-display{font-family:var(--font-display);font-weight:700;line-height:.94;letter-spacing:-.03em;
+  font-size:clamp(52px,9.5vw,150px);text-transform:uppercase}
+.h-xl{font-family:var(--font-display);font-weight:700;line-height:1;letter-spacing:-.025em;
+  font-size:clamp(38px,5.6vw,84px);text-transform:uppercase}
+.h-lg{font-family:var(--font-display);font-weight:600;line-height:1.05;letter-spacing:-.02em;
+  font-size:clamp(28px,3.4vw,52px)}
+.h-md{font-family:var(--font-display);font-weight:600;font-size:clamp(20px,2vw,28px);letter-spacing:-.01em}
+.lede{font-size:clamp(16px,1.35vw,19px);line-height:1.65;color:var(--mute);font-weight:300;max-width:56ch}
+.mono{font-family:var(--font-mono)}
+.accent{color:var(--cyan)}
+.accent-amber{color:var(--amber)}
+.accent-red{color:var(--red)}
+.outline-text{color:transparent;-webkit-text-stroke:1.5px rgba(245,248,255,.35)}
+
+/* ---- layout ---- */
+.section{position:relative;padding:clamp(90px,12vh,160px) clamp(20px,6vw,90px)}
+.container{max-width:1440px;margin:0 auto;position:relative}
+.section-head{margin-bottom:clamp(40px,6vh,72px)}
+.section-head .h-xl{margin-top:18px}
+
+/* ---- buttons ---- */
+.btn{position:relative;display:inline-flex;align-items:center;gap:12px;padding:17px 34px;
+  border-radius:100px;font-family:var(--font-display);font-weight:600;font-size:15px;letter-spacing:.04em;
+  text-transform:uppercase;border:1px solid transparent;overflow:hidden;
+  transition:transform .35s var(--ease-out),box-shadow .35s,border-color .35s;will-change:transform}
+.btn .btn-fill{position:absolute;inset:0;border-radius:inherit;transform:scale(0);transition:transform .5s var(--ease-out)}
+.btn span{position:relative;z-index:1}
+.btn-primary{background:var(--cyan);color:#031015;box-shadow:0 0 0 rgba(0,240,255,0)}
+.btn-primary:hover{box-shadow:0 8px 40px rgba(0,240,255,.35);transform:translateY(-2px)}
+.btn-ghost{background:transparent;color:var(--white);border-color:rgba(255,255,255,.2)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-danger{background:rgba(255,59,92,.12);color:var(--red);border-color:rgba(255,59,92,.4)}
+.btn-danger:hover{background:rgba(255,59,92,.22);box-shadow:0 6px 30px rgba(255,59,92,.25)}
+.btn-sm{padding:12px 22px;font-size:13px}
+.magnetic{will-change:transform}
+
+/* ---- nav ---- */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;
+  padding:22px clamp(20px,4vw,54px);transition:background .4s,backdrop-filter .4s,border-color .4s;
+  border-bottom:1px solid transparent}
+.nav.scrolled{background:rgba(5,7,10,.72);backdrop-filter:blur(18px);border-color:var(--line-soft)}
+.nav-logo{font-family:var(--font-display);font-weight:700;font-size:20px;letter-spacing:.28em;display:flex;align-items:center;gap:12px}
+.nav-logo .logo-mark{width:30px;height:30px;flex:none}
+.nav-links{display:flex;gap:34px;font-family:var(--font-mono);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.nav-links a{transition:color .25s;position:relative}
+.nav-links a:hover{color:var(--cyan)}
+.nav-links a::after{content:"";position:absolute;left:0;bottom:-6px;height:1px;width:0;background:var(--cyan);transition:width .3s var(--ease-out)}
+.nav-links a:hover::after{width:100%}
+@media(max-width:900px){.nav-links{display:none}}
+
+/* ============ HERO ============ */
+.hero{position:relative;height:100vh;min-height:720px;overflow:hidden}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-overlay{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;
+  padding:110px clamp(20px,5vw,70px) 46px}
+.hero-title-wrap{pointer-events:none;position:relative;z-index:2}
+.hero-title{font-size:clamp(58px,11vw,176px);mix-blend-mode:screen}
+.hero-title .line{display:block;overflow:hidden}
+.hero-title .word{display:inline-block;transform:translateY(110%)}
+.hero-sub{margin-top:26px;max-width:47ch;font-size:clamp(15px,1.3vw,18px);line-height:1.6;color:var(--mute);opacity:0}
+.hero-ctas{display:flex;gap:18px;margin-top:36px;pointer-events:auto;flex-wrap:wrap;opacity:0}
+.hero-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;pointer-events:none}
+.hero-meta{font-family:var(--font-mono);font-size:11px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;display:flex;gap:34px;flex-wrap:wrap}
+.hero-meta b{color:var(--cyan);font-weight:500}
+.scroll-cue{display:flex;flex-direction:column;align-items:center;gap:10px;font-family:var(--font-mono);
+  font-size:10px;letter-spacing:.3em;color:var(--mute);text-transform:uppercase}
+.scroll-cue .bar{width:1px;height:52px;background:linear-gradient(var(--cyan),transparent);animation:cue 2s var(--ease-out) infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}45%{transform:scaleY(1);transform-origin:top}55%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* holographic HUD chips that track the 3D scene */
+.holo{position:absolute;z-index:3;pointer-events:none;font-family:var(--font-mono);
+  background:linear-gradient(135deg,rgba(0,240,255,.10),rgba(0,240,255,.03));
+  border:1px solid rgba(0,240,255,.35);border-radius:10px;padding:10px 14px;
+  backdrop-filter:blur(8px);box-shadow:0 0 24px rgba(0,240,255,.12),inset 0 0 18px rgba(0,240,255,.05);
+  transform:translate(-50%,-50%);white-space:nowrap;opacity:0}
+.holo::before{content:"";position:absolute;left:-34px;top:50%;width:34px;height:1px;background:linear-gradient(90deg,transparent,rgba(0,240,255,.6))}
+.holo .k{font-size:9px;letter-spacing:.24em;color:var(--cyan-dim);text-transform:uppercase;display:block;margin-bottom:3px}
+.holo .v{font-size:16px;color:var(--white);font-weight:500}
+.holo .v small{font-size:10px;color:var(--mute)}
+.holo.alert{border-color:rgba(255,59,92,.55);background:linear-gradient(135deg,rgba(255,59,92,.14),rgba(255,59,92,.03));box-shadow:0 0 24px rgba(255,59,92,.2)}
+.holo.alert .k{color:var(--red)}
+.hero-theft-btn{position:absolute;right:clamp(20px,5vw,70px);top:56%;z-index:4;pointer-events:auto;opacity:0}
+.hero-hint{position:absolute;left:50%;top:calc(50% + 210px);transform:translateX(-50%);z-index:3;
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.3em;color:rgba(139,152,176,.7);text-transform:uppercase;pointer-events:none}
+
+/* alert flash on theft */
+.alert-flash{position:fixed;inset:0;pointer-events:none;z-index:90;background:radial-gradient(ellipse at 50% 50%,rgba(255,59,92,.18),transparent 70%);opacity:0}
+
+/* ============ PROBLEM ============ */
+.problem{background:linear-gradient(180deg,var(--bg) 0%,#070a12 100%)}
+.problem-stage{position:relative;min-height:100vh;display:flex;flex-direction:column;justify-content:center}
+.problem-line{font-family:var(--font-display);font-weight:700;text-transform:uppercase;letter-spacing:-.02em;
+  font-size:clamp(34px,6vw,92px);line-height:1.04;opacity:.14;transition:opacity .3s;padding:.12em 0}
+.problem-line em{font-style:normal;color:var(--red)}
+.problem-line.dim em{color:inherit}
+.problem-counter{margin-top:48px;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
+.problem-counter .num{font-family:var(--font-mono);font-weight:700;font-size:clamp(44px,7vw,110px);color:var(--red);letter-spacing:-.02em}
+.problem-counter .cap{font-family:var(--font-mono);font-size:12px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;max-width:26ch;line-height:1.7}
+.drips{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.drip{position:absolute;top:-40px;width:2px;height:26px;border-radius:2px;background:linear-gradient(transparent,var(--amber));opacity:.5}
+
+/* ============ CAPABILITIES (pinned horizontal) ============ */
+.caps{padding:0;background:var(--bg)}
+.caps-pin{height:100vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.caps-head{padding:0 clamp(20px,6vw,90px);margin-bottom:40px}
+.caps-track{display:flex;gap:26px;padding:0 clamp(20px,6vw,90px);will-change:transform}
+.cap-card{position:relative;flex:none;width:min(430px,82vw);border-radius:var(--r-lg);
+  border:1px solid var(--line-soft);background:linear-gradient(160deg,rgba(15,25,44,.75),rgba(8,13,22,.9));
+  padding:34px 30px 30px;overflow:hidden;transition:border-color .35s,transform .35s var(--ease-out)}
+.cap-card:hover{border-color:rgba(0,240,255,.35);transform:translateY(-6px)}
+.cap-card .idx{font-family:var(--font-mono);font-size:11px;color:var(--cyan);letter-spacing:.25em}
+.cap-card h3{font-family:var(--font-display);font-size:24px;font-weight:600;margin:14px 0 12px;letter-spacing:-.01em}
+.cap-card p{color:var(--mute);font-size:14.5px;line-height:1.65}
+.cap-card .viz{height:150px;margin-top:24px;border-radius:var(--r-sm);border:1px solid var(--line-soft);
+  background:rgba(3,6,10,.5);overflow:hidden;position:relative}
+.cap-card .glowline{position:absolute;top:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);opacity:0;transition:opacity .4s}
+.cap-card:hover .glowline{opacity:1}
+.cap-card svg{width:100%;height:100%;display:block}
+
+/* ============ DASHBOARD ============ */
+.dash{background:radial-gradient(1200px 600px at 70% 0%,rgba(0,80,120,.14),transparent),var(--bg-2)}
+.dash-shell{border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;
+  background:rgba(6,10,17,.85);box-shadow:0 40px 120px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+.dash-bar{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line-soft);
+  font-family:var(--font-mono);font-size:11px;color:var(--mute);letter-spacing:.14em}
+.dash-bar .dot{width:9px;height:9px;border-radius:50%}
+.dash-bar .live{margin-left:auto;display:flex;align-items:center;gap:8px;color:var(--green)}
+.dash-bar .live::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(43,230,168,.5)}60%{box-shadow:0 0 0 8px rgba(43,230,168,0)}}
+.dash-grid{display:grid;grid-template-columns:1.45fr .9fr;gap:0;min-height:520px}
+@media(max-width:1000px){.dash-grid{grid-template-columns:1fr}}
+.dash-map{position:relative;border-right:1px solid var(--line-soft);overflow:hidden;min-height:420px}
+.dash-map svg{position:absolute;inset:0;width:100%;height:100%}
+.dash-side{display:flex;flex-direction:column}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line-soft)}
+.gauge{padding:22px 10px 16px;text-align:center;border-right:1px solid var(--line-soft)}
+.gauge:last-child{border-right:0}
+.gauge svg{width:86px;height:56px}
+.gauge .gv{font-family:var(--font-mono);font-size:19px;font-weight:600;color:var(--white)}
+.gauge .gk{font-family:var(--font-mono);font-size:9px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;margin-top:4px}
+.feed{flex:1;overflow:hidden;position:relative;padding:16px 20px}
+.feed h4{font-family:var(--font-mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+.feed-item{display:flex;gap:12px;padding:11px 12px;border-radius:10px;border:1px solid transparent;margin-bottom:8px;
+  font-size:12.5px;background:rgba(255,255,255,.02)}
+.feed-item .fi-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex:none}
+.feed-item .fi-t{font-family:var(--font-mono);font-size:10px;color:var(--mute);margin-top:3px}
+.feed-item.warn{border-color:rgba(255,159,28,.25)}
+.feed-item.crit{border-color:rgba(255,59,92,.35);background:rgba(255,59,92,.06)}
+.veh-dot{filter:drop-shadow(0 0 6px rgba(0,240,255,.8))}
+
+/* ============ THEFT DEMO ============ */
+.theft{background:var(--bg)}
+.theft-wrap{display:grid;grid-template-columns:1fr 1fr;gap:clamp(30px,5vw,80px);align-items:center}
+@media(max-width:960px){.theft-wrap{grid-template-columns:1fr}}
+.theft-stage{position:relative;border-radius:var(--r-lg);border:1px solid var(--line-soft);
+  background:linear-gradient(180deg,rgba(10,17,30,.7),rgba(5,8,13,.9));padding:34px;min-height:480px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;transition:border-color .4s,box-shadow .4s}
+.theft-stage.alarmed{border-color:rgba(255,59,92,.5);box-shadow:0 0 80px rgba(255,59,92,.12) inset,0 0 60px rgba(255,59,92,.15)}
+.theft-alert-card{position:absolute;left:24px;right:24px;bottom:24px;
+  background:rgba(24,8,14,.92);border:1px solid rgba(255,59,92,.5);border-radius:var(--r-md);
+  padding:16px 18px;display:flex;gap:14px;align-items:flex-start;backdrop-filter:blur(10px)}
+.theft-alert-card .ic{width:38px;height:38px;flex:none;border-radius:10px;background:rgba(255,59,92,.15);
+  display:grid;place-items:center;color:var(--red)}
+.theft-alert-card h5{font-family:var(--font-display);font-size:15px;letter-spacing:.02em;color:var(--red);text-transform:uppercase}
+.theft-alert-card p{font-family:var(--font-mono);font-size:11px;color:var(--mute);margin-top:5px;line-height:1.7}
+.theft-alert-card p b{color:var(--white);font-weight:500}
+.theft-readout{display:flex;gap:26px;margin-top:26px;font-family:var(--font-mono);flex-wrap:wrap;justify-content:center}
+.theft-readout .tr{text-align:center}
+.theft-readout .tr .v{font-size:24px;font-weight:600;color:var(--cyan)}
+.theft-readout .tr.bad .v{color:var(--red)}
+.theft-readout .tr .k{font-size:9px;letter-spacing:.22em;color:var(--mute);text-transform:uppercase;margin-top:5px}
+.theft-steps{display:flex;flex-direction:column;gap:0;margin-top:34px}
+.t-step{display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line-soft);opacity:.35;transition:opacity .4s}
+.t-step.active{opacity:1}
+.t-step .n{font-family:var(--font-mono);color:var(--cyan);font-size:12px;padding-top:3px}
+.t-step h4{font-family:var(--font-display);font-size:17px;font-weight:600;margin-bottom:6px}
+.t-step p{color:var(--mute);font-size:13.5px;line-height:1.6}
+
+/* ============ CALCULATOR ============ */
+.calc{background:radial-gradient(900px 500px at 20% 30%,rgba(0,240,255,.05),transparent),var(--bg-2);overflow:hidden}
+.calc-wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(30px,4vw,70px);align-items:stretch}
+@media(max-width:1000px){.calc-wrap{grid-template-columns:1fr}}
+.calc-panel{border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:clamp(26px,3vw,44px);
+  background:linear-gradient(160deg,rgba(13,22,38,.6),rgba(6,10,17,.85));backdrop-filter:blur(8px)}
+.calc-field{margin-bottom:30px}
+.calc-field label{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--font-mono);
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:14px}
+.calc-field label output{font-size:16px;color:var(--cyan);font-weight:600;letter-spacing:0}
+.calc-field input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:3px;border-radius:3px;
+  background:linear-gradient(90deg,var(--cyan) var(--fill,50%),rgba(255,255,255,.12) var(--fill,50%));outline-offset:6px}
+.calc-field input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+  background:var(--bg);border:2px solid var(--cyan);box-shadow:0 0 16px rgba(0,240,255,.5);cursor:grab;transition:transform .2s}
+.calc-field input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+.calc-field input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--bg);border:2px solid var(--cyan);box-shadow:0 0 16px rgba(0,240,255,.5);cursor:grab}
+.calc-result{margin-top:8px;padding-top:30px;border-top:1px solid var(--line-soft)}
+.calc-result .cr-label{font-family:var(--font-mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute)}
+.calc-result .cr-value{font-family:var(--font-mono);font-weight:700;font-size:clamp(40px,4.6vw,68px);
+  color:var(--cyan);letter-spacing:-.02em;margin-top:8px;text-shadow:0 0 40px rgba(0,240,255,.35);will-change:transform}
+.calc-result .cr-sub{display:flex;gap:28px;margin-top:18px;flex-wrap:wrap}
+.calc-result .cr-sub .s .v{font-family:var(--font-mono);font-size:19px;color:var(--white);font-weight:600}
+.calc-result .cr-sub .s .k{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;margin-top:4px}
+.calc-3d{position:relative;border:1px solid var(--line-soft);border-radius:var(--r-lg);overflow:hidden;
+  background:#04060a;min-height:460px;transition:box-shadow .6s,border-color .6s}
+.calc-3d.protected{border-color:rgba(0,240,255,.4);box-shadow:0 0 90px rgba(0,240,255,.14) inset,0 0 50px rgba(0,240,255,.1)}
+.calc-3d.danger{border-color:rgba(255,59,92,.45);box-shadow:0 0 90px rgba(255,59,92,.13) inset}
+#calc-canvas{position:absolute;inset:0;width:100%;height:100%}
+.calc-3d .state-chip{position:absolute;top:18px;left:18px;font-family:var(--font-mono);font-size:10px;
+  letter-spacing:.24em;text-transform:uppercase;padding:8px 14px;border-radius:100px;border:1px solid var(--line);
+  background:rgba(5,8,13,.7);color:var(--cyan);backdrop-filter:blur(8px);transition:all .4s}
+.calc-3d.danger .state-chip{color:var(--red);border-color:rgba(255,59,92,.4)}
+.calc-3d .tank-pct{position:absolute;right:18px;bottom:14px;font-family:var(--font-mono);font-size:38px;font-weight:700;color:rgba(245,248,255,.85)}
+.calc-3d .tank-pct small{font-size:12px;color:var(--mute)}
+
+/* ============ REPORTS ============ */
+.reports{background:var(--bg)}
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.rep-card{border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:26px;cursor:pointer;
+  background:linear-gradient(165deg,rgba(13,22,38,.5),rgba(6,10,17,.8));
+  transition:border-color .35s,transform .35s var(--ease-out);overflow:hidden;position:relative}
+.rep-card:hover{border-color:rgba(0,240,255,.3);transform:translateY(-5px)}
+.rep-card h3{font-family:var(--font-display);font-size:19px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.rep-card h3 .plus{font-family:var(--font-mono);color:var(--cyan);transition:transform .35s var(--ease-out)}
+.rep-card.open h3 .plus{transform:rotate(45deg)}
+.rep-card .rep-tag{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);margin-top:8px}
+.rep-body{max-height:0;overflow:hidden;transition:max-height .6s var(--ease-out)}
+.rep-card.open .rep-body{max-height:340px}
+.rep-body p{color:var(--mute);font-size:13.5px;line-height:1.65;margin-top:16px}
+.rep-body .spark{margin-top:18px;height:90px;border-radius:var(--r-sm);border:1px solid var(--line-soft);background:rgba(3,6,10,.5);overflow:hidden}
+.rep-body svg{width:100%;height:100%}
+.rep-kpis{display:flex;gap:22px;margin-top:14px;font-family:var(--font-mono)}
+.rep-kpis .v{font-size:16px;color:var(--cyan);font-weight:600}
+.rep-kpis .k{font-size:9px;letter-spacing:.18em;color:var(--mute);text-transform:uppercase;margin-top:3px}
+
+/* ============ PRICING ============ */
+.pricing{background:linear-gradient(180deg,var(--bg) 0%,#060a13 100%)}
+.toggle-wrap{display:flex;align-items:center;gap:16px;justify-content:center;margin:0 0 54px;font-family:var(--font-mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.toggle-wrap .t-opt{color:var(--mute);transition:color .3s;cursor:pointer}
+.toggle-wrap .t-opt.on{color:var(--white)}
+.bill-toggle{position:relative;width:62px;height:30px;border-radius:100px;background:rgba(255,255,255,.08);
+  border:1px solid var(--line-soft);transition:background .3s}
+.bill-toggle .knob{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 14px rgba(0,240,255,.6);transition:transform .4s var(--ease-out)}
+.bill-toggle.annual .knob{transform:translateX(32px)}
+.toggle-wrap .save-chip{font-size:10px;color:var(--green);border:1px solid rgba(43,230,168,.35);border-radius:100px;padding:5px 10px}
+.plans{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;align-items:stretch}
+@media(max-width:1000px){.plans{grid-template-columns:1fr;max-width:460px;margin:0 auto}}
+.plan{position:relative;border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:36px 30px;
+  background:linear-gradient(165deg,rgba(13,22,38,.55),rgba(6,10,17,.85));display:flex;flex-direction:column;
+  transition:transform .4s var(--ease-out),border-color .4s,box-shadow .4s}
+.plan:hover{transform:translateY(-8px)}
+.plan.featured{border-color:rgba(0,240,255,.4);box-shadow:0 30px 90px rgba(0,240,255,.08);
+  background:linear-gradient(165deg,rgba(0,60,80,.32),rgba(6,10,17,.9))}
+.plan.featured::before{content:"MOST DEPLOYED";position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:.26em;color:#031015;background:var(--cyan);
+  padding:6px 16px;border-radius:100px;font-weight:700}
+.plan h3{font-family:var(--font-display);font-size:21px;font-weight:600;letter-spacing:.02em}
+.plan .p-desc{color:var(--mute);font-size:13px;margin-top:8px;line-height:1.6;min-height:42px}
+.plan .p-price{margin:26px 0 4px;display:flex;align-items:baseline;gap:8px}
+.plan .p-price .cur{font-family:var(--font-mono);color:var(--mute);font-size:16px}
+.plan .p-price .amt{font-family:var(--font-mono);font-weight:700;font-size:46px;letter-spacing:-.02em}
+.plan .p-price .per{color:var(--mute);font-size:12px;font-family:var(--font-mono)}
+.plan .p-bill-note{font-family:var(--font-mono);font-size:10.5px;color:var(--mute);letter-spacing:.06em;min-height:16px}
+.plan ul{list-style:none;margin:26px 0 30px;display:flex;flex-direction:column;gap:12px;flex:1}
+.plan ul li{display:flex;gap:11px;font-size:13.5px;color:#C7D0E2;line-height:1.5}
+.plan ul li::before{content:"";width:15px;height:15px;flex:none;margin-top:2px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,rgba(0,240,255,.9),rgba(0,240,255,.15));box-shadow:0 0 10px rgba(0,240,255,.4)}
+.plan ul li.dim{color:var(--mute)}
+.plan ul li.dim::before{background:rgba(255,255,255,.12);box-shadow:none}
+.plan .btn{justify-content:center}
+
+/* ============ CHECKOUT MODAL ============ */
+.modal-root{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-root.open{display:flex}
+.modal-backdrop{position:absolute;inset:0;background:rgba(2,4,8,.6);backdrop-filter:blur(14px);opacity:0}
+.modal{position:relative;width:min(920px,100%);max-height:92vh;overflow:auto;border-radius:22px;
+  border:1px solid rgba(0,240,255,.18);background:linear-gradient(165deg,#0B1424,#060A12);
+  box-shadow:0 60px 160px rgba(0,0,0,.7),0 0 80px rgba(0,240,255,.06);display:grid;grid-template-columns:1fr 1.15fr;opacity:0;transform:translateY(30px) scale(.97)}
+@media(max-width:820px){.modal{grid-template-columns:1fr}}
+.modal-summary{padding:38px 34px;border-right:1px solid var(--line-soft);display:flex;flex-direction:column}
+@media(max-width:820px){.modal-summary{border-right:0;border-bottom:1px solid var(--line-soft)}}
+.modal-summary .ms-brand{font-family:var(--font-display);letter-spacing:.28em;font-weight:700;font-size:15px;display:flex;gap:10px;align-items:center}
+.modal-summary .ms-plan{margin-top:34px}
+.modal-summary .ms-plan .k{font-family:var(--font-mono);font-size:10px;letter-spacing:.24em;color:var(--mute);text-transform:uppercase}
+.modal-summary .ms-plan .v{font-family:var(--font-display);font-size:26px;font-weight:600;margin-top:6px}
+.ms-rows{margin-top:30px;display:flex;flex-direction:column;gap:14px;font-size:13.5px}
+.ms-rows .row{display:flex;justify-content:space-between;color:var(--mute)}
+.ms-rows .row b{color:var(--white);font-weight:500;font-family:var(--font-mono)}
+.ms-rows .row.total{padding-top:14px;border-top:1px solid var(--line-soft);font-size:15px}
+.ms-rows .row.total b{color:var(--cyan);font-size:19px;font-weight:700}
+.ms-secure{margin-top:auto;padding-top:30px;font-family:var(--font-mono);font-size:10px;color:var(--mute);letter-spacing:.14em;display:flex;align-items:center;gap:9px}
+.modal-form{padding:38px 34px;position:relative}
+.modal-close{position:absolute;top:18px;right:18px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line-soft);
+  background:transparent;color:var(--mute);font-size:16px;transition:all .3s}
+.modal-close:hover{color:var(--white);border-color:var(--cyan)}
+.f-label{font-family:var(--font-mono);font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--mute);display:block;margin:0 0 8px}
+.f-input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,255,255,.1);
+  background:rgba(255,255,255,.03);color:var(--white);font-family:var(--font-body);font-size:14.5px;
+  transition:border-color .3s,box-shadow .3s;margin-bottom:18px}
+.f-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px rgba(0,240,255,.12)}
+.f-input::placeholder{color:rgba(139,152,176,.5)}
+.f-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.card-box{border:1px solid rgba(255,255,255,.1);border-radius:12px;overflow:hidden;margin-bottom:22px}
+.card-box .f-input{border:0;border-radius:0;margin:0}
+.card-box .split{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid rgba(255,255,255,.1)}
+.card-box .split .f-input:first-child{border-right:1px solid rgba(255,255,255,.1)}
+.pay-btn{width:100%;justify-content:center;position:relative}
+.pay-btn.loading span{opacity:0}
+.pay-btn .spinner{position:absolute;inset:0;display:none;align-items:center;justify-content:center}
+.pay-btn.loading .spinner{display:flex}
+.spinner i{width:20px;height:20px;border-radius:50%;border:2px solid rgba(3,16,21,.3);border-top-color:#031015;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-success{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:40px;background:linear-gradient(165deg,#0B1424,#060A12);border-radius:22px;z-index:2}
+.modal-success.show{display:flex}
+.success-ring{width:96px;height:96px;border-radius:50%;border:2px solid var(--green);display:grid;place-items:center;
+  box-shadow:0 0 60px rgba(43,230,168,.3);margin-bottom:28px}
+.success-ring svg{width:44px;height:44px}
+.success-ring svg path{stroke:var(--green);stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:60;stroke-dashoffset:60}
+.modal-success h3{font-family:var(--font-display);font-size:28px;font-weight:700;letter-spacing:.02em}
+.modal-success p{color:var(--mute);margin-top:12px;font-size:14px;line-height:1.7;max-width:40ch}
+.modal-success .mono-note{font-family:var(--font-mono);font-size:11px;color:var(--cyan);margin-top:22px;letter-spacing:.12em}
+#confetti-canvas{position:fixed;inset:0;pointer-events:none;z-index:400}
+
+/* ============ PROOF ============ */
+.proof{background:var(--bg-2)}
+.proof-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-bottom:70px}
+@media(max-width:900px){.proof-stats{grid-template-columns:repeat(2,1fr)}}
+.pstat{border:1px solid var(--line-soft);border-radius:var(--r-md);padding:28px 24px;background:rgba(13,22,38,.35)}
+.pstat .v{font-family:var(--font-mono);font-weight:700;font-size:clamp(30px,3.4vw,46px);color:var(--cyan);letter-spacing:-.02em}
+.pstat .k{font-family:var(--font-mono);font-size:10px;letter-spacing:.2em;color:var(--mute);text-transform:uppercase;margin-top:10px;line-height:1.7}
+.logos{display:flex;gap:clamp(24px,4vw,60px);flex-wrap:wrap;align-items:center;justify-content:center;
+  padding:34px 0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);margin-bottom:70px}
+.logos span{font-family:var(--font-display);font-weight:600;letter-spacing:.18em;font-size:15px;color:rgba(139,152,176,.55);
+  text-transform:uppercase;transition:color .3s}
+.logos span:hover{color:var(--white)}
+.quotes{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+@media(max-width:960px){.quotes{grid-template-columns:1fr}}
+.quote{border:1px solid var(--line-soft);border-radius:var(--r-lg);padding:30px;background:linear-gradient(165deg,rgba(13,22,38,.5),rgba(6,10,17,.8))}
+.quote p{font-size:15px;line-height:1.7;color:#C7D0E2}
+.quote p::before{content:"“";color:var(--cyan);font-family:var(--font-display);font-size:30px;line-height:0;vertical-align:-8px;margin-right:4px}
+.quote .who{margin-top:22px;font-family:var(--font-mono);font-size:11px;color:var(--mute);letter-spacing:.1em;line-height:1.8}
+.quote .who b{color:var(--white);font-weight:500}
+
+/* ============ FINAL CTA ============ */
+.final{position:relative;min-height:92vh;display:flex;align-items:center;overflow:hidden;
+  background:radial-gradient(1000px 600px at 50% 100%,rgba(0,90,120,.18),transparent),var(--bg)}
+.final .container{text-align:center;z-index:2}
+.final .h-display{font-size:clamp(44px,8vw,128px)}
+.final-ctas{display:flex;gap:18px;justify-content:center;margin-top:44px;flex-wrap:wrap}
+.final-orb{position:absolute;left:50%;bottom:-32vh;transform:translateX(-50%);width:80vw;max-width:1100px;aspect-ratio:1;
+  border-radius:50%;background:radial-gradient(circle at 50% 30%,rgba(0,240,255,.16),rgba(0,240,255,.02) 45%,transparent 65%);
+  filter:blur(2px);pointer-events:none}
+.final-ring{position:absolute;left:50%;bottom:-38vh;transform:translateX(-50%);width:90vw;max-width:1250px;aspect-ratio:1;
+  border-radius:50%;border:1px solid rgba(0,240,255,.14);pointer-events:none}
+
+/* ============ FOOTER ============ */
+footer{padding:60px clamp(20px,6vw,90px) 40px;border-top:1px solid var(--line-soft);background:var(--bg)}
+.foot-grid{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap;max-width:1440px;margin:0 auto}
+.foot-grid .col h5{font-family:var(--font-mono);font-size:10px;letter-spacing:.26em;text-transform:uppercase;color:var(--mute);margin-bottom:16px}
+.foot-grid .col a{display:block;font-size:13.5px;color:#C7D0E2;margin-bottom:10px;transition:color .25s}
+.foot-grid .col a:hover{color:var(--cyan)}
+.foot-base{max-width:1440px;margin:44px auto 0;padding-top:24px;border-top:1px solid var(--line-soft);
+  display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.14em;color:var(--mute)}
+
+/* integrations strip */
+.integrations{padding:34px clamp(20px,6vw,90px);border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+  background:var(--bg-2);overflow:hidden}
+.int-track{display:flex;gap:60px;width:max-content;animation:marquee 30s linear infinite}
+.integrations:hover .int-track{animation-play-state:paused}
+.int-track span{font-family:var(--font-mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:rgba(139,152,176,.6);
+  display:flex;align-items:center;gap:14px;white-space:nowrap}
+.int-track span::after{content:"◆";color:rgba(0,240,255,.35);font-size:8px}
+@keyframes marquee{to{transform:translateX(-50%)}}
+
+/* reveal helpers */
+.reveal{opacity:0;transform:translateY(40px)}
+.char{display:inline-block;will-change:transform}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .reveal{opacity:1;transform:none}
+}
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="cursor-dot" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"></div>
+<div class="alert-flash" id="alert-flash" aria-hidden="true"></div>
+<canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+<!-- ================= NAV ================= -->
+<nav class="nav" id="nav" aria-label="Main">
+  <a class="nav-logo" href="#top">
+    <svg class="logo-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <path d="M16 2 L28 26 H21 L16 15 L11 26 H4 Z" fill="#00F0FF"/>
+      <circle cx="16" cy="27" r="2.4" fill="#FF9F1C"/>
+    </svg>
+    AETHER
+  </a>
+  <div class="nav-links">
+    <a href="#problem">The Leak</a>
+    <a href="#capabilities">Platform</a>
+    <a href="#dashboard">Command</a>
+    <a href="#calculator">ROI</a>
+    <a href="#pricing">Plans</a>
+  </div>
+  <button class="btn btn-primary btn-sm magnetic" data-open-checkout data-plan="Growth"><span>Request Demo</span></button>
+</nav>
+
+<!-- ================= HERO ================= -->
+<header class="hero" id="top" aria-label="Hero">
+  <canvas id="hero-canvas"></canvas>
+
+  <!-- holographic chips anchored to 3D points -->
+  <div class="holo" id="holo-fuel"><span class="k">Tank 01 · Fuel</span><span class="v" id="holo-fuel-v">82.4% <small>· 342 L</small></span></div>
+  <div class="holo" id="holo-eff"><span class="k">Efficiency Score</span><span class="v">A+ <small>· 4.9 kmpl</small></span></div>
+  <div class="holo" id="holo-refill"><span class="k">Last Refill</span><span class="v">+214 L <small>· 06:42 IST</small></span></div>
+  <div class="holo alert" id="holo-alert"><span class="k">⚠ Theft Detected</span><span class="v" id="holo-alert-v">−47 L <small>· NH-48, 21°09′N</small></span></div>
+
+  <button class="btn btn-danger btn-sm magnetic hero-theft-btn" id="hero-theft-btn"><span>▶ Simulate Siphon Attack</span></button>
+  <div class="hero-hint" id="hero-hint">Drag to orbit · Scroll to descend</div>
+
+  <div class="hero-overlay">
+    <div class="hero-title-wrap">
+      <span class="eyebrow" id="hero-eyebrow" style="opacity:0">Fuel Intelligence OS — Live in 6 countries</span>
+      <h1 class="hero-title h-display" id="hero-title">
+        <span class="line"><span class="word">Every</span> <span class="word accent">liter</span></span>
+        <span class="line"><span class="word">accounted</span></span>
+        <span class="line"><span class="word outline-text">for.</span></span>
+      </h1>
+      <p class="hero-sub" id="hero-sub">AETHER watches every tank, every route, every refill — in real time. Theft dies in seconds, waste dies in weeks, and your fuel line becomes a profit line.</p>
+      <div class="hero-ctas" id="hero-ctas">
+        <button class="btn btn-primary magnetic" data-open-checkout data-plan="Growth"><span>Request Demo</span></button>
+        <a class="btn btn-ghost magnetic" href="#theft-demo"><span>◉ Watch the system catch a thief</span></a>
+      </div>
+    </div>
+    <div class="hero-bottom">
+      <div class="hero-meta">
+        <span>Fleet online <b id="meta-fleet">1,284</b></span>
+        <span>Liters guarded today <b id="meta-liters">2.4M</b></span>
+        <span>Theft events blocked <b id="meta-theft">316</b></span>
+        <span>Avg. detection <b>11s</b></span>
+      </div>
+      <div class="scroll-cue"><span>Scroll</span><span class="bar"></span></div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= PROBLEM ================= -->
+<section class="section problem" id="problem" aria-label="The problem">
+  <div class="drips" id="drips" aria-hidden="true"></div>
+  <div class="container problem-stage">
+    <span class="eyebrow" style="--c:var(--red)">The invisible leak</span>
+    <div style="margin-top:34px">
+      <h2 class="problem-line" data-pline>Your fuel is <em>walking away.</em></h2>
+      <h2 class="problem-line" data-pline>Siphoned at night. <em>Drained</em> at depots.</h2>
+      <h2 class="problem-line" data-pline>Burned by <em>idling</em> you never see.</h2>
+      <h2 class="problem-line" data-pline>And it all looks like <em>“normal consumption.”</em></h2>
+    </div>
+    <div class="problem-counter">
+      <span class="num" id="loss-counter">₹0</span>
+      <span class="cap">estimated annual loss for a 50-truck fleet from theft, idling & inflated refills</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CAPABILITIES ================= -->
+<section class="caps" id="capabilities" aria-label="Platform capabilities">
+  <div class="caps-pin" id="caps-pin">
+    <div class="caps-head">
+      <span class="eyebrow">The Aether stack</span>
+      <h2 class="h-xl" style="margin-top:16px">One platform.<br><span class="outline-text">Zero blind spots.</span></h2>
+    </div>
+    <div class="caps-track" id="caps-track">
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">01 / SENSE</span><h3>Real-Time Tank Telemetry</h3>
+        <p>Millimeter-grade level sensing streamed every 5 seconds. Transparent tanks, live liquid, no estimates — the exact liter count, always.</p>
+        <div class="viz"><svg viewBox="0 0 400 150" preserveAspectRatio="none"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00F0FF" stop-opacity=".5"/><stop offset="1" stop-color="#00F0FF" stop-opacity="0"/></linearGradient></defs><path class="viz-wave" d="M0,80 C60,70 90,95 150,85 S260,60 320,75 S380,90 400,82 L400,150 L0,150 Z" fill="url(#lg1)"/><path class="viz-wave-line" d="M0,80 C60,70 90,95 150,85 S260,60 320,75 S380,90 400,82" fill="none" stroke="#00F0FF" stroke-width="2"/></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">02 / DEFEND</span><h3>Siphon & Theft Detection</h3>
+        <p>Sudden-drop signatures trigger GPS-timestamped alerts in under 15 seconds — with location, volume stolen, and vehicle state attached.</p>
+        <div class="viz"><svg viewBox="0 0 400 150" preserveAspectRatio="none"><path d="M0,60 L150,62 L185,64 L200,118 L215,120 L400,122" fill="none" stroke="#FF3B5C" stroke-width="2"/><circle cx="200" cy="118" r="6" fill="#FF3B5C" opacity=".9"><animate attributeName="r" values="4;9;4" dur="1.6s" repeatCount="indefinite"/><animate attributeName="opacity" values=".9;.3;.9" dur="1.6s" repeatCount="indefinite"/></circle><text x="212" y="105" fill="#FF3B5C" font-family="monospace" font-size="11">−47L · 02:13</text></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">03 / OPTIMIZE</span><h3>Idling & Waste Radar</h3>
+        <p>Engine-on, wheels-off time is metered and priced. See exactly which vehicle, which driver, and which site is burning money standing still.</p>
+        <div class="viz"><svg viewBox="0 0 400 150"><g fill="none" stroke="#FF9F1C" stroke-width="10" stroke-linecap="round"><path d="M40,120 a60,60 0 1,1 80,0" opacity=".2"/><path class="idle-arc" d="M40,120 a60,60 0 1,1 80,0" stroke-dasharray="220" stroke-dashoffset="80"/></g><text x="170" y="80" fill="#FF9F1C" font-family="monospace" font-size="15">4.2 hrs idling</text><text x="170" y="102" fill="#8B98B0" font-family="monospace" font-size="11">₹3,860 burned today</text></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">04 / COACH</span><h3>Driver Efficiency Scorecards</h3>
+        <p>Every driver ranked on consumption, idling, harsh events and route discipline. Reward the best, coach the rest — with data, not arguments.</p>
+        <div class="viz"><svg viewBox="0 0 400 150"><g font-family="monospace" font-size="11" fill="#8B98B0"><text x="20" y="34">R. Sharma</text><text x="20" y="74">V. Patel</text><text x="20" y="114">K. Singh</text></g><g><rect x="120" y="22" width="230" height="12" rx="6" fill="rgba(255,255,255,.06)"/><rect class="scorebar" x="120" y="22" width="216" height="12" rx="6" fill="#2BE6A8"/><rect x="120" y="62" width="230" height="12" rx="6" fill="rgba(255,255,255,.06)"/><rect class="scorebar" x="120" y="62" width="172" height="12" rx="6" fill="#00F0FF"/><rect x="120" y="102" width="230" height="12" rx="6" fill="rgba(255,255,255,.06)"/><rect class="scorebar" x="120" y="102" width="118" height="12" rx="6" fill="#FF9F1C"/></g></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">05 / VERIFY</span><h3>Refuel Accuracy Audit</h3>
+        <p>Pump slip says 200 liters, tank says 176. AETHER reconciles every refill against sensed volume and flags short-fills and billing fraud instantly.</p>
+        <div class="viz"><svg viewBox="0 0 400 150"><g font-family="monospace"><text x="30" y="45" fill="#8B98B0" font-size="11">INVOICED</text><text x="30" y="70" fill="#F5F8FF" font-size="20">200 L</text><text x="230" y="45" fill="#8B98B0" font-size="11">SENSED</text><text x="230" y="70" fill="#FF3B5C" font-size="20">176 L</text><text x="30" y="118" fill="#FF3B5C" font-size="12">Δ −24 L · short-fill flagged</text></g><line x1="200" y1="30" x2="200" y2="80" stroke="rgba(255,255,255,.12)"/></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">06 / PREDICT</span><h3>Predictive Maintenance Signals</h3>
+        <p>Fuel-burn anomalies expose failing injectors, clogged filters and engine drift weeks before breakdown. Fuel data becomes a health monitor.</p>
+        <div class="viz"><svg viewBox="0 0 400 150" preserveAspectRatio="none"><path d="M0,100 C60,98 120,96 180,90 S300,70 400,40" fill="none" stroke="#00F0FF" stroke-width="2" stroke-dasharray="5 6"/><path d="M0,100 C60,99 120,99 180,97 S300,92 400,88" fill="none" stroke="#2BE6A8" stroke-width="2"/><text x="230" y="34" fill="#00F0FF" font-family="monospace" font-size="11">drift detected → injector #3</text></svg></div>
+      </article>
+      <article class="cap-card"><div class="glowline"></div>
+        <span class="idx">07 / CONTAIN</span><h3>Geofenced Fuel Events</h3>
+        <p>Draw zones around depots, sites and highways. Any fuel movement outside sanctioned geography is treated as hostile and escalated.</p>
+        <div class="viz"><svg viewBox="0 0 400 150"><polygon points="80,30 300,40 330,110 120,125" fill="rgba(0,240,255,.05)" stroke="#00F0FF" stroke-width="1.5" stroke-dasharray="6 5"/><circle cx="200" cy="80" r="5" fill="#00F0FF" class="veh-dot"/><circle cx="352" cy="60" r="5" fill="#FF3B5C"><animate attributeName="opacity" values="1;.2;1" dur="1.2s" repeatCount="indefinite"/></circle><text x="300" y="42" fill="#FF3B5C" font-family="monospace" font-size="10">breach</text></svg></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DASHBOARD ================= -->
+<section class="section dash" id="dashboard" aria-label="Live dashboard preview">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Command center</span>
+      <h2 class="h-xl">Your entire fleet.<br><span class="accent">One breathing screen.</span></h2>
+    </div>
+    <div class="dash-shell reveal" id="dash-shell">
+      <div class="dash-bar">
+        <span class="dot" style="background:#FF3B5C"></span><span class="dot" style="background:#FF9F1C"></span><span class="dot" style="background:#2BE6A8"></span>
+        <span style="margin-left:14px">AETHER OPS · NORTH-WEST CORRIDOR</span>
+        <span class="live">LIVE</span>
+      </div>
+      <div class="dash-grid">
+        <div class="dash-map" id="dash-map">
+          <svg viewBox="0 0 640 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs>
+              <radialGradient id="mapGlow" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#0E2238"/><stop offset="1" stop-color="#060A12"/></radialGradient>
+              <pattern id="gridp" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="rgba(0,240,255,.06)" stroke-width="1"/></pattern>
+            </defs>
+            <rect width="640" height="520" fill="url(#mapGlow)"/>
+            <rect width="640" height="520" fill="url(#gridp)"/>
+            <g fill="none" stroke="rgba(0,240,255,.22)" stroke-width="1.6">
+              <path id="route1" d="M60,430 C160,380 180,300 260,270 S420,210 560,110"/>
+              <path id="route2" d="M90,90 C180,140 260,150 330,230 S480,360 590,400"/>
+              <path id="route3" d="M40,250 C150,255 300,240 400,300 S540,330 610,250"/>
+            </g>
+            <g stroke="rgba(255,255,255,.1)"><circle cx="60" cy="430" r="3" fill="#0A1220"/><circle cx="560" cy="110" r="3" fill="#0A1220"/><circle cx="90" cy="90" r="3" fill="#0A1220"/><circle cx="590" cy="400" r="3" fill="#0A1220"/></g>
+            <g font-family="monospace" font-size="10" fill="rgba(139,152,176,.8)">
+              <text x="46" y="452">JAIPUR DEPOT</text><text x="500" y="96">DELHI HUB</text><text x="76" y="76">SITE 7 · MINES</text><text x="540" y="422">AGRA YARD</text>
+            </g>
+            <circle id="veh1" class="veh-dot" r="6" fill="#00F0FF"/>
+            <circle id="veh2" class="veh-dot" r="6" fill="#2BE6A8"/>
+            <circle id="veh3" class="veh-dot" r="6" fill="#FF9F1C"/>
+            <g id="theft-ping" opacity="0"><circle cx="330" cy="230" r="10" fill="none" stroke="#FF3B5C" stroke-width="2"><animate attributeName="r" values="6;26" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;0" dur="1.4s" repeatCount="indefinite"/></circle><circle cx="330" cy="230" r="5" fill="#FF3B5C"/></g>
+          </svg>
+        </div>
+        <div class="dash-side">
+          <div class="gauges">
+            <div class="gauge"><svg viewBox="0 0 100 64"><path d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7" stroke-linecap="round"/><path class="g-arc" data-target="0.78" d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="#00F0FF" stroke-width="7" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126"/></svg><div class="gv" data-count="78" data-suffix="%">0%</div><div class="gk">Fleet fuel</div></div>
+            <div class="gauge"><svg viewBox="0 0 100 64"><path d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7" stroke-linecap="round"/><path class="g-arc" data-target="0.62" d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="#2BE6A8" stroke-width="7" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126"/></svg><div class="gv" data-count="4.6" data-decimals="1">0</div><div class="gk">Avg kmpl</div></div>
+            <div class="gauge"><svg viewBox="0 0 100 64"><path d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="7" stroke-linecap="round"/><path class="g-arc" data-target="0.24" d="M10,58 A44,44 0 0,1 90,58" fill="none" stroke="#FF9F1C" stroke-width="7" stroke-linecap="round" stroke-dasharray="126" stroke-dashoffset="126"/></svg><div class="gv" data-count="24" data-suffix="%">0%</div><div class="gk">Idle share</div></div>
+          </div>
+          <div class="feed"><h4>Event stream</h4><div id="feed-list"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= THEFT DEMO ================= -->
+<section class="section theft" id="theft-demo" aria-label="Theft detection demo">
+  <div class="container theft-wrap">
+    <div>
+      <span class="eyebrow accent-red" style="color:var(--red)">Interactive · try it</span>
+      <h2 class="h-xl" style="margin-top:16px">Steal from<br>this tank.<br><span class="outline-text">We dare you.</span></h2>
+      <p class="lede" style="margin-top:24px">This is the exact detection pipeline running on live fleets. Trigger a siphon event and watch AETHER catch it — volume, location, timestamp — before the thief caps the hose.</p>
+      <div class="theft-steps">
+        <div class="t-step active" data-tstep="0"><span class="n">01</span><div><h4>Baseline lock</h4><p>Sensor holds a 5-second rolling signature of the tank at rest.</p></div></div>
+        <div class="t-step" data-tstep="1"><span class="n">02</span><div><h4>Drop signature detected</h4><p>Rate-of-loss violates physics of normal consumption. Not a bump, not a slope — a theft curve.</p></div></div>
+        <div class="t-step" data-tstep="2"><span class="n">03</span><div><h4>Alert fired · 11 seconds</h4><p>GPS pin, volume stolen, and vehicle state pushed to owner, manager and security group.</p></div></div>
+      </div>
+    </div>
+    <div class="theft-stage" id="theft-stage">
+      <svg width="230" height="330" viewBox="0 0 230 330" aria-hidden="true">
+        <defs>
+          <linearGradient id="fuelg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20E7FF"/><stop offset="1" stop-color="#0077A8"/></linearGradient>
+          <clipPath id="tankclip"><rect x="45" y="20" width="140" height="290" rx="46"/></clipPath>
+        </defs>
+        <rect x="45" y="20" width="140" height="290" rx="46" fill="rgba(0,240,255,.03)" stroke="rgba(0,240,255,.35)" stroke-width="1.5"/>
+        <g clip-path="url(#tankclip)">
+          <rect id="demo-fuel" x="45" y="98" width="140" height="212" fill="url(#fuelg)" opacity=".85"/>
+          <path id="demo-wave" d="M45,98 q17,-7 35,0 t35,0 t35,0 t35,0 v14 h-140 z" fill="#20E7FF" opacity=".9"/>
+        </g>
+        <g stroke="rgba(255,255,255,.25)" stroke-width="1"><line x1="185" y1="80" x2="197" y2="80"/><line x1="185" y1="165" x2="197" y2="165"/><line x1="185" y1="250" x2="197" y2="250"/></g>
+        <g font-family="monospace" font-size="9" fill="#8B98B0"><text x="202" y="83">75%</text><text x="202" y="168">50%</text><text x="202" y="253">25%</text></g>
+      </svg>
+      <div class="theft-readout">
+        <div class="tr"><div class="v" id="demo-liters">412 L</div><div class="k">In tank</div></div>
+        <div class="tr" id="demo-rate-wrap"><div class="v" id="demo-rate">0.0 L/s</div><div class="k">Rate of change</div></div>
+        <div class="tr"><div class="v" id="demo-status" style="color:var(--green)">SECURE</div><div class="k">Status</div></div>
+      </div>
+      <button class="btn btn-danger magnetic" id="siphon-btn" style="margin-top:30px"><span>▶ Trigger Siphon Event</span></button>
+      <div class="theft-alert-card" id="theft-alert-card" role="alert">
+        <div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg></div>
+        <div><h5>Fuel theft — Vehicle KA-01-MX-4521</h5>
+        <p><b id="alert-vol">−38 L</b> in 26s · <b>26.9124°N, 75.7873°E</b> · NH-48 shoulder · <b id="alert-time"></b><br>Pushed to: Owner · Fleet Manager · Security desk</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CALCULATOR ================= -->
+<section class="section calc" id="calculator" aria-label="ROI calculator">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">The money math</span>
+      <h2 class="h-xl">Watch the tank fill<br>with <span class="accent">recovered profit.</span></h2>
+    </div>
+    <div class="calc-wrap">
+      <div class="calc-panel reveal">
+        <div class="calc-field">
+          <label for="in-fleet">Fleet size <output id="out-fleet">50 vehicles</output></label>
+          <input type="range" id="in-fleet" min="5" max="500" value="50" step="5">
+        </div>
+        <div class="calc-field">
+          <label for="in-price">Fuel price <output id="out-price">₹96 / liter</output></label>
+          <input type="range" id="in-price" min="80" max="130" value="96" step="1">
+        </div>
+        <div class="calc-field">
+          <label for="in-theft">Estimated theft per vehicle <output id="out-theft">6 L / day</output></label>
+          <input type="range" id="in-theft" min="0" max="25" value="6" step="1">
+        </div>
+        <div class="calc-field">
+          <label for="in-idle">Idling hours per vehicle <output id="out-idle">2.0 hrs / day</output></label>
+          <input type="range" id="in-idle" min="0" max="8" value="2" step="0.5">
+        </div>
+        <div class="calc-result">
+          <div class="cr-label">Recovered every month</div>
+          <div class="cr-value" id="calc-value">₹0</div>
+          <div class="cr-sub">
+            <div class="s"><div class="v" id="calc-yr">₹0</div><div class="k">Per year</div></div>
+            <div class="s"><div class="v" id="calc-liters">0 L</div><div class="k">Liters saved / mo</div></div>
+            <div class="s"><div class="v" id="calc-payback">— </div><div class="k">Payback period</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="calc-3d reveal" id="calc-3d">
+        <canvas id="calc-canvas"></canvas>
+        <div class="state-chip" id="calc-chip">◉ PROTECTED</div>
+        <div class="tank-pct"><span id="calc-pct">64</span><small>% RECOVERY</small></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= REPORTS ================= -->
+<section class="section reports" id="reports" aria-label="Reports">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Intelligence, delivered</span>
+      <h2 class="h-xl">Reports that read<br><span class="outline-text">like evidence.</span></h2>
+    </div>
+    <div class="rep-grid">
+      <article class="rep-card reveal" tabindex="0"><h3>Consumption Report <span class="plus">+</span></h3><div class="rep-tag">Daily · per vehicle · per route</div>
+        <div class="rep-body"><p>Liters burned vs. kilometers moved, normalized by load and terrain. Spot the vehicle drinking 18% above its twin.</p>
+        <div class="rep-kpis"><div><div class="v">3.9→4.6</div><div class="k">kmpl trend</div></div><div><div class="v">−11%</div><div class="k">burn / ton-km</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0,70 C40,66 70,60 110,55 S220,42 300,25" fill="none" stroke="#00F0FF" stroke-width="2"/></svg></div></div>
+      </article>
+      <article class="rep-card reveal" tabindex="0"><h3>Drain & Theft Report <span class="plus">+</span></h3><div class="rep-tag">Event log · GPS · evidence-grade</div>
+        <div class="rep-body"><p>Every abnormal drop with location, timestamp, volume and vehicle state. Formatted to hand straight to security or police.</p>
+        <div class="rep-kpis"><div><div class="v">14</div><div class="k">events / mo</div></div><div><div class="v" style="color:var(--red)">−612 L</div><div class="k">flagged volume</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0,45 L60,45 L70,20 L80,45 L150,45 L160,14 L170,45 L230,45 L240,28 L250,45 L300,45" fill="none" stroke="#FF3B5C" stroke-width="2"/></svg></div></div>
+      </article>
+      <article class="rep-card reveal" tabindex="0"><h3>Idling Report <span class="plus">+</span></h3><div class="rep-tag">Hours · cost · site heatmap</div>
+        <div class="rep-body"><p>Idle time priced in rupees, mapped to sites and shifts. The loading bay that burns ₹40k a month has nowhere to hide.</p>
+        <div class="rep-kpis"><div><div class="v">−38%</div><div class="k">idle after 60d</div></div><div><div class="v">₹1.2L</div><div class="k">saved / mo</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90"><g fill="#FF9F1C" opacity=".85"><rect x="10" y="50" width="24" height="30"/><rect x="50" y="42" width="24" height="38"/><rect x="90" y="55" width="24" height="25"/><rect x="130" y="30" width="24" height="50"/><rect x="170" y="60" width="24" height="20"/><rect x="210" y="66" width="24" height="14"/><rect x="250" y="72" width="24" height="8"/></g></svg></div></div>
+      </article>
+      <article class="rep-card reveal" tabindex="0"><h3>Driver Efficiency <span class="plus">+</span></h3><div class="rep-tag">Scorecards · league table</div>
+        <div class="rep-body"><p>A ranked league of your drivers on fuel discipline. Incentivize from the top, retrain from the bottom.</p>
+        <div class="rep-kpis"><div><div class="v">A+ → C</div><div class="k">score bands</div></div><div><div class="v">+9%</div><div class="k">fleet kmpl</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90"><g font-family="monospace" font-size="10" fill="#8B98B0"><text x="12" y="24">1. Sharma</text><text x="12" y="48">2. Patel</text><text x="12" y="72">3. Singh</text></g><g><rect x="110" y="14" width="160" height="10" rx="5" fill="#2BE6A8"/><rect x="110" y="38" width="120" height="10" rx="5" fill="#00F0FF"/><rect x="110" y="62" width="80" height="10" rx="5" fill="#FF9F1C"/></g></svg></div></div>
+      </article>
+      <article class="rep-card reveal" tabindex="0"><h3>Refueling Summary <span class="plus">+</span></h3><div class="rep-tag">Invoice vs. sensed · vendor audit</div>
+        <div class="rep-body"><p>Every refill reconciled against the pump slip. Short-fills, phantom refills and card fraud surfaced automatically.</p>
+        <div class="rep-kpis"><div><div class="v">96.4%</div><div class="k">fill accuracy</div></div><div><div class="v">₹86k</div><div class="k">fraud caught / q</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0,60 L50,58 L100,62 L150,40 L200,59 L250,57 L300,61" fill="none" stroke="#00F0FF" stroke-width="2"/><circle cx="150" cy="40" r="5" fill="#FF3B5C"/></svg></div></div>
+      </article>
+      <article class="rep-card reveal" tabindex="0"><h3>Fleet Health Signals <span class="plus">+</span></h3><div class="rep-tag">Predictive · from fuel curves</div>
+        <div class="rep-body"><p>Consumption drift decoded into maintenance flags: injectors, filters, tire pressure, engine wear — weeks early.</p>
+        <div class="rep-kpis"><div><div class="v">21d</div><div class="k">avg early warning</div></div><div><div class="v">−31%</div><div class="k">breakdowns</div></div></div>
+        <div class="spark"><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0,55 C60,54 130,52 190,45 S260,30 300,18" fill="none" stroke="#2BE6A8" stroke-width="2" stroke-dasharray="4 5"/><path d="M0,55 C60,55 130,56 190,57 S260,58 300,59" fill="none" stroke="#00F0FF" stroke-width="2"/></svg></div></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="section pricing" id="pricing" aria-label="Pricing">
+  <div class="container">
+    <div class="section-head" style="text-align:center">
+      <span class="eyebrow" style="justify-content:center">Deploy Aether</span>
+      <h2 class="h-xl">Choose your<br><span class="accent">defense tier.</span></h2>
+    </div>
+    <div class="toggle-wrap">
+      <span class="t-opt on" id="t-monthly">Monthly</span>
+      <button class="bill-toggle" id="bill-toggle" role="switch" aria-checked="false" aria-label="Toggle annual billing"><span class="knob"></span></button>
+      <span class="t-opt" id="t-annual">Annual</span>
+      <span class="save-chip">Save 20%</span>
+    </div>
+    <div class="plans">
+      <article class="plan reveal">
+        <h3>STARTER</h3><p class="p-desc">For small fleets that want theft to stop this week.</p>
+        <div class="p-price"><span class="cur">₹</span><span class="amt" data-monthly="799" data-annual="639">799</span><span class="per">/ vehicle / mo</span></div>
+        <div class="p-bill-note" data-note-monthly="billed monthly" data-note-annual="billed annually · 2 months free">billed monthly</div>
+        <ul>
+          <li>Real-time fuel level & GPS</li>
+          <li>Theft & drain alerts (SMS + app)</li>
+          <li>Refuel verification</li>
+          <li>Consumption & theft reports</li>
+          <li class="dim">Driver scorecards</li>
+          <li class="dim">API & ERP integrations</li>
+        </ul>
+        <button class="btn btn-ghost magnetic" data-open-checkout data-plan="Starter"><span>Start Free Trial</span></button>
+      </article>
+      <article class="plan featured reveal">
+        <h3>GROWTH</h3><p class="p-desc">The full intelligence layer for serious fleet operations.</p>
+        <div class="p-price"><span class="cur">₹</span><span class="amt" data-monthly="1499" data-annual="1199">1,499</span><span class="per">/ vehicle / mo</span></div>
+        <div class="p-bill-note" data-note-monthly="billed monthly" data-note-annual="billed annually · 2 months free">billed monthly</div>
+        <ul>
+          <li>Everything in Starter</li>
+          <li>Idling & waste radar with ₹ impact</li>
+          <li>Driver efficiency scorecards</li>
+          <li>Geofenced fuel events</li>
+          <li>Predictive maintenance signals</li>
+          <li>Manager + driver mobile apps</li>
+        </ul>
+        <button class="btn btn-primary magnetic" data-open-checkout data-plan="Growth"><span>Get Started</span></button>
+      </article>
+      <article class="plan reveal">
+        <h3>ENTERPRISE</h3><p class="p-desc">For 200+ vehicle operations, OEMs and fuel-critical industries.</p>
+        <div class="p-price"><span class="amt" style="font-size:34px">Custom</span></div>
+        <div class="p-bill-note">volume pricing · dedicated success team</div>
+        <ul>
+          <li>Everything in Growth</li>
+          <li>Custom ERP / telematics integrations</li>
+          <li>On-prem or private-cloud deployment</li>
+          <li>SLA-backed 24×7 command support</li>
+          <li>Fraud investigation assistance</li>
+          <li>Multi-depot, multi-country rollups</li>
+        </ul>
+        <button class="btn btn-ghost magnetic" data-open-checkout data-plan="Enterprise"><span>Talk to Sales</span></button>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CHECKOUT MODAL ================= -->
+<div class="modal-root" id="modal-root" role="dialog" aria-modal="true" aria-labelledby="modal-plan-name">
+  <div class="modal-backdrop" id="modal-backdrop"></div>
+  <div class="modal" id="modal">
+    <div class="modal-summary">
+      <div class="ms-brand"><svg width="22" height="22" viewBox="0 0 32 32"><path d="M16 2 L28 26 H21 L16 15 L11 26 H4 Z" fill="#00F0FF"/></svg>AETHER</div>
+      <div class="ms-plan"><span class="k">Selected plan</span><div class="v" id="modal-plan-name">Growth</div></div>
+      <div class="ms-rows">
+        <div class="row"><span>Billing period</span><b id="ms-period">Monthly</b></div>
+        <div class="row"><span>Vehicles</span><b>25</b></div>
+        <div class="row"><span id="ms-rate-label">₹1,499 × 25 vehicles</span><b id="ms-subtotal">₹37,475</b></div>
+        <div class="row"><span>GST (18%)</span><b id="ms-gst">₹6,746</b></div>
+        <div class="row total"><span>Due today</span><b id="ms-total">₹44,221</b></div>
+      </div>
+      <div class="ms-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#2BE6A8" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> DEMO CHECKOUT · NO REAL CHARGE · 256-BIT TLS</div>
+    </div>
+    <div class="modal-form">
+      <button class="modal-close" id="modal-close" aria-label="Close checkout">✕</button>
+      <form id="checkout-form" novalidate>
+        <label class="f-label" for="cf-name">Full name</label>
+        <input class="f-input" id="cf-name" placeholder="Arjun Mehta" autocomplete="name" required>
+        <div class="f-row">
+          <div><label class="f-label" for="cf-email">Work email</label><input class="f-input" id="cf-email" type="email" placeholder="arjun@fleetco.in" required></div>
+          <div><label class="f-label" for="cf-company">Company</label><input class="f-input" id="cf-company" placeholder="FleetCo Logistics" required></div>
+        </div>
+        <label class="f-label">Card information</label>
+        <div class="card-box">
+          <input class="f-input" id="cf-card" inputmode="numeric" placeholder="4242 4242 4242 4242" maxlength="19">
+          <div class="split">
+            <input class="f-input" id="cf-exp" inputmode="numeric" placeholder="MM / YY" maxlength="7">
+            <input class="f-input" id="cf-cvc" inputmode="numeric" placeholder="CVC" maxlength="4">
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary pay-btn" id="pay-btn"><span id="pay-btn-label">Complete Purchase · ₹44,221</span><span class="spinner"><i></i></span></button>
+      </form>
+      <div class="modal-success" id="modal-success">
+        <div class="success-ring"><svg viewBox="0 0 52 52"><path id="check-path" d="M14 27 L23 35 L38 18"/></svg></div>
+        <h3>You're protected.</h3>
+        <p>Sensors ship in 48 hours. Your command dashboard is live at <span class="accent">ops.aether.io</span> — check your inbox for credentials.</p>
+        <div class="mono-note" id="success-ref">REF: AE-2986-DEMO</div>
+        <button class="btn btn-ghost btn-sm" id="success-close" style="margin-top:30px"><span>Back to site</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= PROOF ================= -->
+<section class="section proof" id="proof" aria-label="Results">
+  <div class="container">
+    <div class="section-head">
+      <span class="eyebrow">Field results</span>
+      <h2 class="h-xl">Numbers from<br><span class="outline-text">running fleets.</span></h2>
+    </div>
+    <div class="proof-stats">
+      <div class="pstat reveal"><div class="v"><span data-count="97" data-suffix="%">0</span></div><div class="k">theft events detected within 60s</div></div>
+      <div class="pstat reveal"><div class="v"><span data-count="14" data-suffix="%">0</span></div><div class="k">avg. fuel cost reduction in 90 days</div></div>
+      <div class="pstat reveal"><div class="v">₹<span data-count="31" data-suffix=" Cr">0</span></div><div class="k">customer fuel losses recovered</div></div>
+      <div class="pstat reveal"><div class="v"><span data-count="9200" data-suffix="+">0</span></div><div class="k">tanks under live guard</div></div>
+    </div>
+    <div class="logos reveal">
+      <span>TransCorp</span><span>IndiLog</span><span>Vahak Freight</span><span>OreLine Mining</span><span>AgroHarvest</span><span>BuildMax Infra</span>
+    </div>
+    <div class="quotes">
+      <div class="quote reveal"><p>Week one, AETHER caught our own depot supervisor draining 60 liters a night. The system paid for the year in nine days.</p><div class="who"><b>Rajesh Nair</b><br>Owner · 74 trucks · Kochi</div></div>
+      <div class="quote reveal"><p>Idling reports alone cut our site fuel bill 12%. Drivers now compete on the scorecard leaderboard without being asked.</p><div class="who"><b>Priya Deshmukh</b><br>Ops Head · BuildMax Infra</div></div>
+      <div class="quote reveal"><p>We reconcile 400 refills a week automatically. Short-fill fraud from vendors is simply over.</p><div class="who"><b>Ibrahim Khan</b><br>Fleet Director · IndiLog</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- integrations -->
+<div class="integrations" aria-label="Integrations">
+  <div class="int-track">
+    <span>Tata Fleetedge</span><span>SAP ERP</span><span>Oracle NetSuite</span><span>HPCL Drive Track</span><span>IOCL XtraPower</span><span>Teltonika</span><span>Bosch Telematics</span><span>Zoho Books</span><span>Tally</span><span>Google Maps Platform</span>
+    <span>Tata Fleetedge</span><span>SAP ERP</span><span>Oracle NetSuite</span><span>HPCL Drive Track</span><span>IOCL XtraPower</span><span>Teltonika</span><span>Bosch Telematics</span><span>Zoho Books</span><span>Tally</span><span>Google Maps Platform</span>
+  </div>
+</div>
+
+<!-- ================= FINAL CTA ================= -->
+<section class="final" id="final" aria-label="Get started">
+  <div class="final-orb" aria-hidden="true"></div>
+  <div class="final-ring" aria-hidden="true"></div>
+  <div class="container">
+    <span class="eyebrow" style="justify-content:center">The last liter you lose</span>
+    <h2 class="h-display reveal" style="margin-top:26px">Stop feeding<br><span class="accent">the leak.</span></h2>
+    <p class="lede reveal" style="margin:26px auto 0;text-align:center">Deploy sensors this week. See every tank by next. Most fleets recover the cost of AETHER before the first invoice arrives.</p>
+    <div class="final-ctas reveal">
+      <button class="btn btn-primary magnetic" data-open-checkout data-plan="Growth"><span>Request Demo</span></button>
+      <button class="btn btn-ghost magnetic" data-open-checkout data-plan="Starter"><span>Start Free Trial</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="foot-grid">
+    <div class="col" style="max-width:300px">
+      <a class="nav-logo" href="#top" style="font-size:16px"><svg class="logo-mark" width="24" height="24" viewBox="0 0 32 32"><path d="M16 2 L28 26 H21 L16 15 L11 26 H4 Z" fill="#00F0FF"/><circle cx="16" cy="27" r="2.4" fill="#FF9F1C"/></svg>AETHER</a>
+      <p style="color:var(--mute);font-size:13px;line-height:1.7;margin-top:16px">Real-time fuel intelligence that stops theft, kills waste, and turns every liter into profit.</p>
+    </div>
+    <div class="col"><h5>Platform</h5><a href="#capabilities">Capabilities</a><a href="#dashboard">Live dashboard</a><a href="#reports">Reports</a><a href="#calculator">ROI calculator</a></div>
+    <div class="col"><h5>Company</h5><a href="#proof">Customers</a><a href="#pricing">Pricing</a><a href="#final">Contact</a><a href="#">Careers</a></div>
+    <div class="col"><h5>Command</h5><a href="#">ops.aether.io</a><a href="#">Driver app</a><a href="#">Manager app</a><a href="#">API docs</a></div>
+  </div>
+  <div class="foot-base"><span>© 2026 AETHER SYSTEMS PVT LTD</span><span>MADE FOR FLEETS THAT REFUSE TO BLEED</span></div>
+</footer>
+<script type="module">
+/* ============================================================
+   AETHER · WebGL scenes (hero tanker + calculator tank)
+   Three.js r160 · procedural geometry · custom liquid shader
+   ============================================================ */
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const PRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const DPR = Math.min(window.devicePixelRatio || 1, 1.75);
+
+/* ---------- shared liquid shader ---------- */
+const liquidShader = {
+  vertex: /* glsl */`
+    varying vec3 vPos; varying vec3 vNormal; varying vec3 vWorld;
+    void main(){
+      vPos = position;
+      vNormal = normalize(normalMatrix * normal);
+      vec4 wp = modelMatrix * vec4(position,1.0);
+      vWorld = wp.xyz;
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }`,
+  fragment: /* glsl */`
+    uniform float uTime; uniform float uLevel; uniform float uHalfH;
+    uniform vec3 uColor; uniform vec3 uDeep; uniform vec3 uSurface;
+    uniform float uGlow; uniform float uAgitation;
+    varying vec3 vPos; varying vec3 vNormal; varying vec3 vWorld;
+    void main(){
+      float wave =
+        sin(vPos.x*3.1 + uTime*2.0)*0.035 +
+        sin(vPos.z*4.3 + uTime*1.4)*0.028 +
+        sin((vPos.x+vPos.z)*6.0 - uTime*2.6)*0.012*uAgitation*4.0;
+      wave *= (0.6 + uAgitation*1.6);
+      float levelY = mix(-uHalfH, uHalfH, uLevel) + wave;
+      if (vPos.y > levelY) discard;
+      if (!gl_FrontFacing) {
+        /* visible backface = liquid surface */
+        vec3 s = uSurface * (1.15 + uGlow*0.9);
+        gl_FragColor = vec4(s, 0.96); return;
+      }
+      float depth = smoothstep(levelY, -uHalfH, vPos.y);
+      vec3 col = mix(uColor, uDeep, depth*0.85);
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float fres = pow(1.0 - abs(dot(viewDir, normalize(vNormal))), 2.2);
+      col += uColor * fres * (0.55 + uGlow*0.8);
+      float band = smoothstep(0.10,0.0, abs(vPos.y - levelY));
+      col += uSurface * band * 1.2;
+      gl_FragColor = vec4(col, 0.88);
+    }`
+};
+function makeLiquidMaterial(halfH, colors){
+  return new THREE.ShaderMaterial({
+    vertexShader: liquidShader.vertex,
+    fragmentShader: liquidShader.fragment,
+    transparent: true, side: THREE.DoubleSide, depthWrite: false,
+    uniforms: {
+      uTime:{value:0}, uLevel:{value:0.82}, uHalfH:{value:halfH},
+      uColor:{value:new THREE.Color(colors.body)},
+      uDeep:{value:new THREE.Color(colors.deep)},
+      uSurface:{value:new THREE.Color(colors.surface)},
+      uGlow:{value:0}, uAgitation:{value:0}
+    }
+  });
+}
+
+/* ---------- particle burst system ---------- */
+class Particles {
+  constructor(scene, count, color, size=0.05){
+    this.count = count;
+    this.geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(count*3);
+    this.vel = new Float32Array(count*3);
+    this.life = new Float32Array(count).fill(0);
+    this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos,3));
+    this.mat = new THREE.PointsMaterial({ color, size, transparent:true, opacity:.9,
+      blending:THREE.AdditiveBlending, depthWrite:false });
+    this.points = new THREE.Points(this.geo, this.mat);
+    this.points.frustumCulled = false;
+    scene.add(this.points);
+    this.origin = new THREE.Vector3();
+    this.active = false;
+    this.mode = 'leak'; // 'leak' falls down, 'burst' explodes up
+  }
+  spawn(i){
+    const o=this.origin, j=i*3;
+    this.pos[j]=o.x+(Math.random()-.5)*.15; this.pos[j+1]=o.y; this.pos[j+2]=o.z+(Math.random()-.5)*.15;
+    if(this.mode==='leak'){
+      this.vel[j]=(Math.random()-.5)*.35; this.vel[j+1]=-1.2-Math.random()*1.6; this.vel[j+2]=(Math.random()-.5)*.35;
+    } else {
+      const a=Math.random()*Math.PI*2, r=.6+Math.random()*1.8;
+      this.vel[j]=Math.cos(a)*r; this.vel[j+1]=2.2+Math.random()*2.6; this.vel[j+2]=Math.sin(a)*r;
+    }
+    this.life[i]=.7+Math.random()*.8;
+  }
+  update(dt){
+    let any=false;
+    for(let i=0;i<this.count;i++){
+      if(this.life[i]>0){
+        any=true; const j=i*3;
+        this.life[i]-=dt;
+        this.vel[j+1]-= (this.mode==='leak'?3.2:4.6)*dt;
+        this.pos[j]+=this.vel[j]*dt; this.pos[j+1]+=this.vel[j+1]*dt; this.pos[j+2]+=this.vel[j+2]*dt;
+      } else if(this.active && Math.random()<.35){ this.spawn(i); any=true; }
+      else { this.pos[i*3+1]=-999; }
+    }
+    this.mat.opacity = this.active? .95 : Math.max(0,this.mat.opacity-dt*1.4);
+    this.geo.attributes.position.needsUpdate = true;
+    this.points.visible = any || this.active;
+  }
+  burst(n=60){
+    this.mode='burst';
+    for(let i=0;i<Math.min(n,this.count);i++) this.spawn(i);
+    this.mode='leak';
+  }
+}
+
+/* ---------- build the tanker truck (procedural) ---------- */
+function buildTruck(){
+  const truck = new THREE.Group();
+  const steel = new THREE.MeshStandardMaterial({color:0x33465E, metalness:.82, roughness:.32});
+  const darkSteel = new THREE.MeshStandardMaterial({color:0x182231, metalness:.7, roughness:.5});
+  const cyanEmis = new THREE.MeshStandardMaterial({color:0x00F0FF, emissive:0x00F0FF, emissiveIntensity:2.2});
+  const amberEmis = new THREE.MeshStandardMaterial({color:0xFF9F1C, emissive:0xFF9F1C, emissiveIntensity:1.8});
+
+  // chassis
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(9.4,.28,1.9), darkSteel);
+  chassis.position.set(0,.95,0); truck.add(chassis);
+  const rail = new THREE.Mesh(new THREE.BoxGeometry(9.4,.14,.14), steel);
+  rail.position.set(0,.78,.82); truck.add(rail);
+  const rail2 = rail.clone(); rail2.position.z=-.82; truck.add(rail2);
+
+  // cab
+  const cab = new THREE.Group();
+  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(1.9,1.9,2.15), steel);
+  cabBody.position.y=2.0; cab.add(cabBody);
+  const cabNose = new THREE.Mesh(new THREE.BoxGeometry(.7,1.05,2.15), steel);
+  cabNose.position.set(1.28,1.58,0); cab.add(cabNose);
+  const glassMat = new THREE.MeshPhysicalMaterial({color:0x0A2A3A, metalness:.1, roughness:.05, transparent:true, opacity:.85, envMapIntensity:2});
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(.08,.8,1.9), glassMat);
+  windshield.position.set(.97,2.42,0); windshield.rotation.z=-.22; cab.add(windshield);
+  const headL = new THREE.Mesh(new THREE.BoxGeometry(.1,.16,.4), cyanEmis);
+  headL.position.set(1.64,1.32,.72); cab.add(headL);
+  const headR = headL.clone(); headR.position.z=-.72; cab.add(headR);
+  cab.position.x=3.6; truck.add(cab);
+
+  // tank shell (transparent)
+  const TANK_R=1.15, TANK_L=5.6;
+  const shellMat = new THREE.MeshPhysicalMaterial({
+    color:0x8FD8E8, metalness:.05, roughness:.08, transparent:true, opacity:.16,
+    envMapIntensity:1.6, side:THREE.DoubleSide, depthWrite:false
+  });
+  const shell = new THREE.Mesh(new THREE.CapsuleGeometry(TANK_R, TANK_L-2*TANK_R, 12, 28), shellMat);
+  shell.rotation.z=Math.PI/2; shell.position.set(-1.15,2.35,0);
+  truck.add(shell);
+  // tank frame ribs
+  const ribGeo = new THREE.TorusGeometry(TANK_R+.02,.035,8,40);
+  for(let i=-1;i<=1;i++){
+    const rib = new THREE.Mesh(ribGeo, steel);
+    rib.rotation.y=Math.PI/2; rib.position.set(-1.15+i*1.6,2.35,0); truck.add(rib);
+  }
+  // liquid inside — horizontal cylinder with rotation BAKED into geometry,
+  // so local +y stays "up" and the shader's level plane is horizontal
+  const LIQ_HALF = TANK_R*0.92;
+  const liquidMat = makeLiquidMaterial(LIQ_HALF, {body:0x00C8E0, deep:0x003A66, surface:0x7FF6FF});
+  const liqGeo = new THREE.CylinderGeometry(LIQ_HALF, LIQ_HALF, TANK_L-.25, 48, 1, false);
+  liqGeo.rotateZ(Math.PI/2);
+  const liquid = new THREE.Mesh(liqGeo, liquidMat);
+  liquid.position.copy(shell.position);
+  truck.add(liquid);
+
+  // valve (theft point) at rear-bottom of tank
+  const valve = new THREE.Mesh(new THREE.CylinderGeometry(.09,.09,.5,10), steel);
+  valve.position.set(-3.5,1.35,.55); valve.rotation.x=.6; truck.add(valve);
+  const valveTip = new THREE.Object3D(); valveTip.position.set(-3.55,1.1,.75); truck.add(valveTip);
+
+  // rear marker light
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(.08,.14,.5), amberEmis);
+  tail.position.set(-4.62,1.15,0); truck.add(tail);
+
+  // wheels
+  const wheelGeo = new THREE.CylinderGeometry(.62,.62,.42,26);
+  const wheelMat = new THREE.MeshStandardMaterial({color:0x090C12, metalness:.4, roughness:.75});
+  const hubGeo = new THREE.CylinderGeometry(.24,.24,.44,14);
+  const hubMat = new THREE.MeshStandardMaterial({color:0x2A3648, metalness:.9, roughness:.3});
+  const wheelXs=[3.6,2.6,-2.3,-3.3,-4.2];
+  const wheels=[];
+  wheelXs.forEach(x=>{ [1,-1].forEach(s=>{
+    const w=new THREE.Group();
+    const tyre=new THREE.Mesh(wheelGeo,wheelMat); const hub=new THREE.Mesh(hubGeo,hubMat);
+    w.add(tyre,hub); w.rotation.x=Math.PI/2; w.position.set(x,.62,s*1.05);
+    truck.add(w); wheels.push(w);
+  });});
+  return { truck, liquidMat, valveTip, shell, wheels,
+    anchors:{ fuel:new THREE.Vector3(-1.15,3.9,0), eff:new THREE.Vector3(4.4,3.5,.4),
+      refill:new THREE.Vector3(-4.6,2.6,-.4), alert:new THREE.Vector3(-3.5,.6,1.3) } };
+}
+
+/* ============================================================
+   HERO SCENE
+   ============================================================ */
+const heroState = { level:.824, theft:false, disposed:false };
+let heroAPI = null;
+(function initHero(){
+  const canvas = document.getElementById('hero-canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+  renderer.setPixelRatio(DPR);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x05070A, .035);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+
+  const camera = new THREE.PerspectiveCamera(38, 1, .1, 100);
+  camera.position.set(8.2, 3.4, 9.6);
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.target.set(0,1.9,0);
+  controls.enableDamping = true; controls.dampingFactor = .05;
+  controls.enablePan = false; controls.enableZoom = false;
+  controls.minPolarAngle = .95; controls.maxPolarAngle = 1.42;
+  controls.autoRotate = !PRM; controls.autoRotateSpeed = .55;
+  canvas.addEventListener('pointerdown', ()=>{ controls.autoRotate=false; }, {once:false});
+
+  // lights
+  const hemi = new THREE.HemisphereLight(0x2E5A6E, 0x05070A, .9); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xEAF6FF, 3.2); key.position.set(6,9,4); scene.add(key);
+  const fill = new THREE.DirectionalLight(0x6FB6D8, 1.1); fill.position.set(8,3,9); scene.add(fill);
+  const rim = new THREE.SpotLight(0x00F0FF, 260, 40, .7, .5); rim.position.set(-9,6,-7); rim.target.position.set(0,2,0); scene.add(rim, rim.target);
+  const amber = new THREE.PointLight(0xFF9F1C, 30, 18); amber.position.set(4,1.2,-5); scene.add(amber);
+  const alertLight = new THREE.PointLight(0xFF3B5C, 0, 22); alertLight.position.set(-3.4,2.4,1.6); scene.add(alertLight);
+
+  // ground
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(34,64),
+    new THREE.MeshStandardMaterial({color:0x060A10, metalness:.75, roughness:.55}));
+  ground.rotation.x=-Math.PI/2; scene.add(ground);
+  const grid = new THREE.GridHelper(70, 70, 0x0E4C57, 0x0A1622);
+  grid.material.transparent=true; grid.material.opacity=.5; grid.position.y=.01; scene.add(grid);
+  // radar rings
+  const ringMat = new THREE.MeshBasicMaterial({color:0x00F0FF, transparent:true, opacity:.12, side:THREE.DoubleSide});
+  for(let r=6;r<=18;r+=6){
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r,r+.03,90), ringMat);
+    ring.rotation.x=-Math.PI/2; ring.position.y=.02; scene.add(ring);
+  }
+
+  // dust motes
+  const moteGeo = new THREE.BufferGeometry();
+  const moteN=280, mp=new Float32Array(moteN*3);
+  for(let i=0;i<moteN;i++){ mp[i*3]=(Math.random()-.5)*30; mp[i*3+1]=Math.random()*9; mp[i*3+2]=(Math.random()-.5)*30; }
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(mp,3));
+  const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({color:0x3ADCEE,size:.035,transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}));
+  scene.add(motes);
+
+  const { truck, liquidMat, valveTip, wheels, anchors } = buildTruck();
+  scene.add(truck);
+  const leak = new Particles(scene, 240, 0xFF7A5C, .06);
+  const spark = new Particles(scene, 200, 0x00F0FF, .05);
+
+  // holo chip tracking
+  const holos = [
+    {el:document.getElementById('holo-fuel'), a:anchors.fuel},
+    {el:document.getElementById('holo-eff'), a:anchors.eff},
+    {el:document.getElementById('holo-refill'), a:anchors.refill},
+    {el:document.getElementById('holo-alert'), a:anchors.alert, alertOnly:true},
+  ];
+  const v3 = new THREE.Vector3();
+  function placeHolos(){
+    const rect = canvas.getBoundingClientRect();
+    holos.forEach(h=>{
+      v3.copy(h.a).applyMatrix4(truck.matrixWorld).project(camera);
+      const behind = v3.z>1;
+      const x = (v3.x*.5+.5)*rect.width, y=(-v3.y*.5+.5)*rect.height;
+      h.el.style.left=x+'px'; h.el.style.top=y+'px';
+      const want = h.alertOnly ? heroState.theft : heroRevealed;
+      h.el.style.opacity = (behind||!want)?0:1;
+    });
+  }
+  let heroRevealed=false;
+  window.addEventListener('aether:heroRevealed', ()=>{ heroRevealed=true; });
+
+  function resize(){
+    const w=canvas.clientWidth,h=canvas.clientHeight;
+    renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(canvas); resize();
+
+  // visibility gating
+  let visible=true;
+  new IntersectionObserver(e=>{visible=e[0].isIntersecting},{threshold:.02}).observe(canvas);
+
+  const clock = new THREE.Clock();
+  let shake=0;
+  function tick(){
+    requestAnimationFrame(tick);
+    if(!visible) return;
+    const dt=Math.min(clock.getDelta(),.05), t=clock.elapsedTime;
+    liquidMat.uniforms.uTime.value=t;
+    liquidMat.uniforms.uLevel.value=heroState.level;
+    truck.position.y = Math.sin(t*.8)*.04;
+    motes.rotation.y = t*.008;
+    valveTip.getWorldPosition(leak.origin);
+    leak.update(dt); spark.origin.copy(leak.origin); spark.update(dt);
+    if(shake>0){ shake-=dt; camera.position.x+= (Math.random()-.5)*.05*shake; camera.position.y+=(Math.random()-.5)*.05*shake; }
+    controls.update();
+    placeHolos();
+    renderer.render(scene,camera);
+  }
+  tick();
+
+  const fuelV=document.getElementById('holo-fuel-v');
+  heroAPI = {
+    setLevel(v){ heroState.level=v; if(fuelV) fuelV.innerHTML=(v*100).toFixed(1)+'% <small>· '+Math.round(v*415)+' L</small>'; },
+    theft(on){
+      heroState.theft=on; leak.active=on;
+      gsap.to(alertLight,{intensity:on?90:0,duration:.5});
+      liquidMat.uniforms.uAgitation.value = on?1:0;
+      if(on){ shake=1.4; }
+    },
+    celebrate(){ spark.burst(120); },
+    getLevel(){ return heroState.level; }
+  };
+  window.AETHER_HERO = heroAPI;
+})();
+
+/* ============================================================
+   CALCULATOR TANK SCENE (vertical guarded tank)
+   ============================================================ */
+(function initCalc(){
+  const canvas=document.getElementById('calc-canvas');
+  if(!canvas) return;
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(DPR);
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  const scene=new THREE.Scene();
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;
+  const camera=new THREE.PerspectiveCamera(35,1,.1,50);
+  camera.position.set(0,2.6,7.4);
+  camera.lookAt(0,1.6,0);
+
+  const key=new THREE.DirectionalLight(0xEAF6FF,1.8); key.position.set(4,6,3); scene.add(key);
+  const glow=new THREE.PointLight(0x00F0FF,26,14); glow.position.set(0,2,3); scene.add(glow);
+  const warn=new THREE.PointLight(0xFF3B5C,0,14); warn.position.set(0,1,3); scene.add(warn);
+
+  const H=3.2, R=1.15, HALF=H/2;
+  const shell=new THREE.Mesh(new THREE.CylinderGeometry(R,R,H,48,1,false),
+    new THREE.MeshPhysicalMaterial({color:0x8FD8E8,metalness:.05,roughness:.07,transparent:true,opacity:.15,envMapIntensity:1.5,side:THREE.DoubleSide,depthWrite:false}));
+  shell.position.y=1.7; scene.add(shell);
+  const liqMat=makeLiquidMaterial(HALF,{body:0x00C8E0,deep:0x003A66,surface:0x7FF6FF});
+  liqMat.uniforms.uLevel.value=.64;
+  const liq=new THREE.Mesh(new THREE.CylinderGeometry(R*.94,R*.94,H,48,30), liqMat);
+  liq.position.y=1.7; scene.add(liq);
+  // caps + ribs
+  const steel=new THREE.MeshStandardMaterial({color:0x1A2432,metalness:.85,roughness:.35});
+  [0.35,1.7,3.05].forEach(y=>{
+    const rib=new THREE.Mesh(new THREE.TorusGeometry(R+.03,.04,8,50), steel);
+    rib.rotation.x=Math.PI/2; rib.position.y=y; scene.add(rib);
+  });
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(R+.3,R+.42,.24,48), steel);
+  base.position.y=.06; scene.add(base);
+  const grid=new THREE.GridHelper(24,24,0x0E4C57,0x0A1622);
+  grid.material.transparent=true;grid.material.opacity=.4;scene.add(grid);
+
+  const drops=new Particles(scene,160,0xFF9F1C,.055); drops.origin.set(.9,1.1,.5);
+  const confetti=new Particles(scene,220,0x00F0FF,.06); confetti.origin.set(0,3.3,0);
+
+  function resize(){const w=canvas.clientWidth,h=canvas.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+  new ResizeObserver(resize).observe(canvas);resize();
+  let visible=true;
+  new IntersectionObserver(e=>{visible=e[0].isIntersecting},{threshold:.02}).observe(canvas);
+
+  const clock=new THREE.Clock();
+  const state={level:.64,glow:.4,danger:0};
+  function tick(){
+    requestAnimationFrame(tick);
+    if(!visible) return;
+    const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+    liqMat.uniforms.uTime.value=t;
+    liqMat.uniforms.uLevel.value+= (state.level-liqMat.uniforms.uLevel.value)*Math.min(1,dt*3);
+    liqMat.uniforms.uGlow.value=state.glow;
+    glow.intensity=14+state.glow*46;
+    warn.intensity=state.danger*46;
+    shell.rotation.y=t*.12; liq.rotation.y=t*.12;
+    drops.active=state.danger>.5; drops.update(dt); confetti.update(dt);
+    renderer.render(scene,camera);
+  }
+  tick();
+  window.AETHER_CALC={
+    set(level,glowAmt,danger){ state.level=THREE.MathUtils.clamp(level,.06,.98); state.glow=glowAmt; state.danger=danger; },
+    celebrate(){ confetti.burst(160); const old=state.level; state.level=.98; setTimeout(()=>{state.level=old;},2600); }
+  };
+})();
+</script>
+<script type="module">
+/* ============================================================
+   AETHER · Motion & interaction orchestration
+   GSAP + ScrollTrigger + Lenis
+   ============================================================ */
+gsap.registerPlugin(ScrollTrigger);
+const PRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const INR = n => '₹' + Math.round(n).toLocaleString('en-IN');
+
+/* ---------- smooth scroll ---------- */
+if(!PRM){
+  const lenis = new Lenis({ duration:1.15, easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)) });
+  lenis.on('scroll', ScrollTrigger.update);
+  gsap.ticker.add(t=>lenis.raf(t*1000));
+  gsap.ticker.lagSmoothing(0);
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click',e=>{
+      const el=document.querySelector(a.getAttribute('href'));
+      if(el){ e.preventDefault(); lenis.scrollTo(el,{offset:0}); }
+    });
+  });
+}
+
+/* ---------- custom cursor + magnetic ---------- */
+const dot=document.querySelector('.cursor-dot'), ring=document.querySelector('.cursor-ring');
+if(matchMedia('(pointer:fine)').matches && !PRM){
+  const pos={x:innerWidth/2,y:innerHeight/2}, target={...pos};
+  addEventListener('pointermove',e=>{ target.x=e.clientX; target.y=e.clientY;
+    dot.style.transform=`translate(${e.clientX-3}px,${e.clientY-3}px)`; });
+  gsap.ticker.add(()=>{ pos.x+=(target.x-pos.x)*.14; pos.y+=(target.y-pos.y)*.14;
+    ring.style.transform=`translate(${pos.x-17}px,${pos.y-17}px)`; });
+  document.querySelectorAll('a,button,input,.rep-card').forEach(el=>{
+    el.addEventListener('pointerenter',()=>ring.classList.add('is-hover'));
+    el.addEventListener('pointerleave',()=>ring.classList.remove('is-hover'));
+  });
+  document.querySelectorAll('.magnetic').forEach(btn=>{
+    btn.addEventListener('pointermove',e=>{
+      const r=btn.getBoundingClientRect();
+      gsap.to(btn,{x:(e.clientX-r.left-r.width/2)*.28,y:(e.clientY-r.top-r.height/2)*.28,duration:.4,ease:'power3.out'});
+    });
+    btn.addEventListener('pointerleave',()=>gsap.to(btn,{x:0,y:0,duration:.6,ease:'elastic.out(1,.4)'}));
+  });
+} else { dot?.remove(); ring?.remove(); }
+
+/* ---------- nav ---------- */
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>nav.classList.toggle('scrolled',scrollY>40),{passive:true});
+
+/* ---------- hero intro ---------- */
+const heroTL=gsap.timeline({delay:.25});
+heroTL.to('#hero-eyebrow',{opacity:1,duration:.8,ease:'power2.out'})
+ .to('.hero-title .word',{y:0,duration:1.15,stagger:.09,ease:'power4.out'},.1)
+ .to('#hero-sub',{opacity:1,y:0,duration:.9,ease:'power2.out'},.8)
+ .to('#hero-ctas',{opacity:1,duration:.9,ease:'power2.out'},1.0)
+ .to('#hero-theft-btn',{opacity:1,duration:.7},1.3)
+ .add(()=>dispatchEvent(new Event('aether:heroRevealed')),1.2);
+
+/* hero meta gentle live tick */
+setInterval(()=>{
+  const el=document.getElementById('meta-theft');
+  if(el && Math.random()<.4) el.textContent=(+el.textContent)+1;
+},7000);
+
+/* hero scroll parallax out */
+gsap.to('.hero-title-wrap',{y:-120,opacity:.25,ease:'none',
+  scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}});
+
+/* ---------- hero theft simulation ---------- */
+const flash=document.getElementById('alert-flash');
+let theftBusy=false;
+document.getElementById('hero-theft-btn').addEventListener('click',()=>{
+  if(theftBusy||!window.AETHER_HERO) return;
+  theftBusy=true;
+  const H=window.AETHER_HERO, lvl={v:H.getLevel()};
+  H.theft(true);
+  gsap.timeline({onComplete:()=>{theftBusy=false;}})
+    .to(flash,{opacity:1,duration:.25,yoyo:true,repeat:7,ease:'power1.inOut'},0)
+    .to(lvl,{v:.31,duration:2.6,ease:'power2.in',onUpdate:()=>H.setLevel(lvl.v)},0)
+    .add(()=>H.theft(false),2.9)
+    .to(lvl,{v:.824,duration:5,ease:'power1.inOut',onUpdate:()=>H.setLevel(lvl.v),delay:2.2});
+});
+
+/* ---------- problem section ---------- */
+const plines=gsap.utils.toArray('[data-pline]');
+gsap.timeline({scrollTrigger:{trigger:'.problem',start:'top top',end:'+=220%',pin:true,scrub:.6}})
+  .to(plines[0],{opacity:1,duration:1})
+  .to(plines[1],{opacity:1,duration:1})
+  .to(plines[0],{opacity:.14,duration:.6},'<')
+  .to(plines[2],{opacity:1,duration:1})
+  .to(plines[1],{opacity:.14,duration:.6},'<')
+  .to(plines[3],{opacity:1,duration:1})
+  .to(plines[2],{opacity:.14,duration:.6},'<')
+  .to({v:0},{v:8640000,duration:2.4,ease:'power1.out',
+    onUpdate:function(){document.getElementById('loss-counter').textContent=INR(this.targets()[0].v);}},'-=1');
+/* falling amber drips */
+const drips=document.getElementById('drips');
+if(!PRM) for(let i=0;i<26;i++){
+  const d=document.createElement('span');d.className='drip';
+  d.style.left=Math.random()*100+'%';drips.appendChild(d);
+  gsap.to(d,{y:innerHeight+120,duration:2.5+Math.random()*4,repeat:-1,delay:Math.random()*5,ease:'none'});
+}
+
+/* ---------- capabilities horizontal scroll ---------- */
+const track=document.getElementById('caps-track');
+function capsSetup(){
+  const dist=track.scrollWidth-innerWidth+parseInt(getComputedStyle(track).paddingLeft)*2;
+  gsap.to(track,{x:-Math.max(0,dist),ease:'none',
+    scrollTrigger:{trigger:'#caps-pin',start:'top top',end:'+='+(dist+400),pin:true,scrub:.7,invalidateOnRefresh:true}});
+}
+capsSetup();
+
+/* ---------- generic reveals & counters ---------- */
+gsap.utils.toArray('.reveal').forEach(el=>{
+  gsap.to(el,{opacity:1,y:0,duration:1.1,ease:'power3.out',
+    scrollTrigger:{trigger:el,start:'top 86%'}});
+});
+gsap.utils.toArray('[data-count]').forEach(el=>{
+  const target=parseFloat(el.dataset.count), dec=+(el.dataset.decimals||0), suf=el.dataset.suffix||'';
+  ScrollTrigger.create({trigger:el,start:'top 88%',once:true,onEnter:()=>{
+    gsap.to({v:0},{v:target,duration:1.8,ease:'power2.out',
+      onUpdate:function(){el.textContent=this.targets()[0].v.toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g,',')+suf;}});
+  }});
+});
+
+/* ---------- dashboard ---------- */
+gsap.utils.toArray('.g-arc').forEach(arc=>{
+  ScrollTrigger.create({trigger:arc,start:'top 85%',once:true,onEnter:()=>{
+    gsap.to(arc,{strokeDashoffset:126*(1-parseFloat(arc.dataset.target)),duration:1.6,ease:'power3.out'});
+  }});
+});
+/* vehicles along routes */
+(function vehicles(){
+  const defs=[{dot:'veh1',path:'route1',dur:26},{dot:'veh2',path:'route2',dur:34},{dot:'veh3',path:'route3',dur:30}];
+  defs.forEach((d,i)=>{
+    const dot=document.getElementById(d.dot),path=document.getElementById(d.path);
+    if(!dot||!path)return;
+    const len=path.getTotalLength();
+    gsap.to({t:0},{t:1,duration:d.dur,repeat:-1,ease:'none',delay:i*3,
+      onUpdate:function(){const p=path.getPointAtLength(this.targets()[0].t*len);
+        dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y);}});
+  });
+})();
+/* event feed */
+const FEED=[
+  ['ok','#2BE6A8','MH-12-AB-9981 refueled +180 L · verified vs invoice'],
+  ['ok','#00F0FF','RJ-14-GA-2210 route resumed · fuel nominal'],
+  ['warn','#FF9F1C','KA-01-MX-4521 idling 34 min at Site 7 · ₹412 burned'],
+  ['ok','#2BE6A8','Driver R. Sharma efficiency ↑ to A+ (4.9 kmpl)'],
+  ['crit','#FF3B5C','DL-01-LT-7734 rapid drop −38 L · alert dispatched'],
+  ['ok','#00F0FF','Geofence clear · Jaipur depot night lock active'],
+  ['warn','#FF9F1C','UP-32-QC-1180 short-fill suspected · Δ −14 L vs slip'],
+];
+const feedList=document.getElementById('feed-list');
+let feedI=0;
+function pushFeed(){
+  const [cls,color,txt]=FEED[feedI++%FEED.length];
+  const item=document.createElement('div');
+  item.className='feed-item '+(cls==='ok'?'':cls);
+  const now=new Date();
+  item.innerHTML=`<span class="fi-dot" style="background:${color}"></span><div>${txt}<div class="fi-t">${now.toTimeString().slice(0,8)} IST</div></div>`;
+  feedList.prepend(item);
+  gsap.from(item,{x:40,opacity:0,duration:.6,ease:'power3.out'});
+  if(cls==='crit'){
+    const ping=document.getElementById('theft-ping');
+    gsap.to(ping,{opacity:1,duration:.3});
+    setTimeout(()=>gsap.to(ping,{opacity:0,duration:.8}),5200);
+  }
+  while(feedList.children.length>6) feedList.lastChild.remove();
+}
+pushFeed();pushFeed();pushFeed();
+setInterval(pushFeed,3800);
+
+/* ---------- theft demo ---------- */
+(function theftDemo(){
+  const btn=document.getElementById('siphon-btn'),stage=document.getElementById('theft-stage');
+  const fuel=document.getElementById('demo-fuel'),wave=document.getElementById('demo-wave');
+  const liters=document.getElementById('demo-liters'),rate=document.getElementById('demo-rate'),
+        status=document.getElementById('demo-status'),card=document.getElementById('theft-alert-card'),
+        rateWrap=document.getElementById('demo-rate-wrap');
+  const steps=[...document.querySelectorAll('[data-tstep]')];
+  const TOP_FULL=98; /* svg y when tank is full */
+  let busy=false;
+  gsap.set(card,{yPercent:170,opacity:0});
+  function setStep(n){steps.forEach((s,i)=>s.classList.toggle('active',i===n));}
+  /* idle wave bob */
+  gsap.to({p:0},{p:Math.PI*2,repeat:-1,duration:3,ease:'none',onUpdate:function(){
+    const p=this.targets()[0].p, y=+fuel.getAttribute('y');
+    wave.setAttribute('d',`M45,${y} q17,${-6+Math.sin(p)*3} 35,0 t35,0 t35,0 t35,0 v14 h-140 z`);
+  }});
+  btn.addEventListener('click',()=>{
+    if(busy)return; busy=true;
+    document.getElementById('alert-time').textContent=new Date().toTimeString().slice(0,8)+' IST';
+    const st={y:TOP_FULL,l:412,r:0};
+    gsap.timeline({onComplete:()=>{busy=false;}})
+      .add(()=>setStep(1))
+      .to(st,{y:200,l:238,r:1.7,duration:2.4,ease:'power2.in',onUpdate:()=>{
+        fuel.setAttribute('y',st.y);fuel.setAttribute('height',310-st.y);
+        liters.textContent=Math.round(st.l)+' L';
+        rate.textContent='−'+st.r.toFixed(1)+' L/s';
+        rateWrap.classList.add('bad');
+      }},0)
+      .add(()=>{stage.classList.add('alarmed');status.textContent='BREACH';status.style.color='var(--red)';setStep(2);
+        document.getElementById('alert-vol').textContent='−'+Math.round(412-st.l)+' L';},1.1)
+      .to(card,{yPercent:0,opacity:1,duration:.7,ease:'power4.out'},1.2)
+      .to(st,{r:0,duration:.8,onUpdate:()=>rate.textContent='−'+st.r.toFixed(1)+' L/s'},2.6)
+      .add(()=>{status.textContent='SECURED';status.style.color='var(--green)';},3.6)
+      .to(st,{y:TOP_FULL,l:412,duration:3,ease:'power1.inOut',delay:1.6,onUpdate:()=>{
+        fuel.setAttribute('y',st.y);fuel.setAttribute('height',310-st.y);
+        liters.textContent=Math.round(st.l)+' L';}},4)
+      .add(()=>{stage.classList.remove('alarmed');rateWrap.classList.remove('bad');
+        status.textContent='SECURE';setStep(0);
+        gsap.to(card,{yPercent:170,opacity:0,duration:.6,ease:'power2.in'});},7.6);
+  });
+})();
+
+/* ---------- calculator ---------- */
+(function calc(){
+  const F=id=>document.getElementById(id);
+  const inputs={fleet:F('in-fleet'),price:F('in-price'),theft:F('in-theft'),idle:F('in-idle')};
+  const outs={fleet:F('out-fleet'),price:F('out-price'),theft:F('out-theft'),idle:F('out-idle')};
+  const valEl=F('calc-value'),yrEl=F('calc-yr'),ltEl=F('calc-liters'),pbEl=F('calc-payback'),
+        box=F('calc-3d'),chip=F('calc-chip'),pct=F('calc-pct');
+  let shown=0;
+  function fillRange(inp){const p=(inp.value-inp.min)/(inp.max-inp.min)*100;inp.style.setProperty('--fill',p+'%');}
+  function compute(){
+    const fleet=+inputs.fleet.value, price=+inputs.price.value,
+          theft=+inputs.theft.value, idle=+inputs.idle.value;
+    outs.fleet.textContent=fleet+' vehicles';
+    outs.price.textContent='₹'+price+' / liter';
+    outs.theft.textContent=theft+' L / day';
+    outs.idle.textContent=idle.toFixed(1)+' hrs / day';
+    const IDLE_LPH=2.8, RECOVER_THEFT=.92, RECOVER_IDLE=.45, DAYS=30;
+    const litersSaved=fleet*DAYS*(theft*RECOVER_THEFT + idle*IDLE_LPH*RECOVER_IDLE);
+    const monthly=litersSaved*price;
+    const deployCost=fleet*(6000+1499); /* hardware + first month */
+    const payback=monthly>0? Math.max(4,Math.round(deployCost/(monthly/30))) : null;
+    /* animate big number */
+    gsap.to({v:shown},{v:monthly,duration:.8,ease:'power3.out',
+      onUpdate:function(){valEl.textContent=INR(this.targets()[0].v);}});
+    gsap.fromTo(valEl,{scale:1.045},{scale:1,duration:.5,ease:'power2.out'});
+    shown=monthly;
+    yrEl.textContent=INR(monthly*12);
+    ltEl.textContent=Math.round(litersSaved).toLocaleString('en-IN')+' L';
+    pbEl.textContent=payback? payback+' days':'—';
+    /* drive the 3D tank */
+    const MAXM=500*DAYS*(25*RECOVER_THEFT+8*IDLE_LPH*RECOVER_IDLE)*130;
+    const norm=Math.pow(Math.min(1,monthly/(MAXM*.28)),.5);
+    const danger=theft>=14?1:theft>=9?.5:0;
+    const level=.15+norm*.83-danger*.12;
+    window.AETHER_CALC?.set(level,norm,danger);
+    pct.textContent=Math.round(level*100);
+    box.classList.toggle('danger',danger===1);
+    box.classList.toggle('protected',danger<1&&norm>.45);
+    chip.textContent=danger===1?'⚠ THEFT PRESSURE HIGH':'◉ PROTECTED';
+  }
+  Object.values(inputs).forEach(inp=>{
+    fillRange(inp);
+    inp.addEventListener('input',()=>{fillRange(inp);compute();});
+  });
+  compute();
+})();
+
+/* ---------- reports expand ---------- */
+document.querySelectorAll('.rep-card').forEach(card=>{
+  const toggle=()=>card.classList.toggle('open');
+  card.addEventListener('click',toggle);
+  card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+});
+
+/* ---------- pricing toggle ---------- */
+const billToggle=document.getElementById('bill-toggle');
+let annual=false;
+function applyBilling(){
+  billToggle.classList.toggle('annual',annual);
+  billToggle.setAttribute('aria-checked',annual);
+  document.getElementById('t-monthly').classList.toggle('on',!annual);
+  document.getElementById('t-annual').classList.toggle('on',annual);
+  document.querySelectorAll('.plan .amt[data-monthly]').forEach(el=>{
+    const target=+(annual?el.dataset.annual:el.dataset.monthly);
+    const from=parseInt(el.textContent.replace(/,/g,''))||0;
+    gsap.to({v:from},{v:target,duration:.6,ease:'power2.out',
+      onUpdate:function(){el.textContent=Math.round(this.targets()[0].v).toLocaleString('en-IN');}});
+  });
+  document.querySelectorAll('.p-bill-note[data-note-monthly]').forEach(el=>{
+    el.textContent=annual?el.dataset.noteAnnual:el.dataset.noteMonthly;
+  });
+}
+billToggle.addEventListener('click',()=>{annual=!annual;applyBilling();});
+document.getElementById('t-monthly').addEventListener('click',()=>{annual=false;applyBilling();});
+document.getElementById('t-annual').addEventListener('click',()=>{annual=true;applyBilling();});
+
+/* ---------- checkout modal ---------- */
+(function checkout(){
+  const root=document.getElementById('modal-root'),backdrop=document.getElementById('modal-backdrop'),
+        modal=document.getElementById('modal'),closeBtn=document.getElementById('modal-close'),
+        form=document.getElementById('checkout-form'),payBtn=document.getElementById('pay-btn'),
+        success=document.getElementById('modal-success');
+  const PLANS={Starter:{m:799,a:639},Growth:{m:1499,a:1199},Enterprise:{m:2499,a:1999}};
+  const VEH=25;
+  let lastFocus=null;
+  function fillSummary(plan){
+    const p=PLANS[plan]||PLANS.Growth, rate=annual?p.a:p.m, sub=rate*VEH, gst=sub*.18;
+    document.getElementById('modal-plan-name').textContent=plan;
+    document.getElementById('ms-period').textContent=annual?'Annual':'Monthly';
+    document.getElementById('ms-rate-label').textContent='₹'+rate.toLocaleString('en-IN')+' × '+VEH+' vehicles';
+    document.getElementById('ms-subtotal').textContent=INR(sub);
+    document.getElementById('ms-gst').textContent=INR(gst);
+    document.getElementById('ms-total').textContent=INR(sub+gst);
+    document.getElementById('pay-btn-label').textContent='Complete Purchase · '+INR(sub+gst);
+  }
+  function open(plan){
+    lastFocus=document.activeElement;
+    fillSummary(plan);
+    root.classList.add('open');
+    document.body.style.overflow='hidden';
+    gsap.to(backdrop,{opacity:1,duration:.4});
+    gsap.to(modal,{opacity:1,y:0,scale:1,duration:.65,ease:'power4.out',delay:.05});
+    setTimeout(()=>document.getElementById('cf-name').focus(),300);
+  }
+  function close(){
+    gsap.to(modal,{opacity:0,y:26,scale:.97,duration:.35,ease:'power2.in'});
+    gsap.to(backdrop,{opacity:0,duration:.35,onComplete:()=>{
+      root.classList.remove('open');
+      document.body.style.overflow='';
+      success.classList.remove('show');
+      payBtn.classList.remove('loading');
+      form.reset();
+      lastFocus?.focus();
+    }});
+  }
+  document.querySelectorAll('[data-open-checkout]').forEach(b=>
+    b.addEventListener('click',()=>open(b.dataset.plan||'Growth')));
+  closeBtn.addEventListener('click',close);
+  backdrop.addEventListener('click',close);
+  addEventListener('keydown',e=>{
+    if(!root.classList.contains('open'))return;
+    if(e.key==='Escape')close();
+    if(e.key==='Tab'){ /* focus trap */
+      const f=[...root.querySelectorAll('button,input,[tabindex]')].filter(el=>el.offsetParent);
+      const first=f[0],last=f[f.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    }
+  });
+  /* pretty card input */
+  document.getElementById('cf-card').addEventListener('input',e=>{
+    e.target.value=e.target.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})/g,'$1 ').trim();
+  });
+  document.getElementById('cf-exp').addEventListener('input',e=>{
+    let v=e.target.value.replace(/\D/g,'').slice(0,4);
+    e.target.value=v.length>2? v.slice(0,2)+' / '+v.slice(2):v;
+  });
+  form.addEventListener('submit',e=>{
+    e.preventDefault();
+    if(payBtn.classList.contains('loading'))return;
+    payBtn.classList.add('loading');
+    setTimeout(()=>{
+      payBtn.classList.remove('loading');
+      document.getElementById('success-ref').textContent='REF: AE-'+Math.floor(1000+Math.random()*9000)+'-DEMO';
+      success.classList.add('show');
+      gsap.fromTo(success,{opacity:0},{opacity:1,duration:.4});
+      gsap.fromTo('.success-ring',{scale:.5},{scale:1,duration:.7,ease:'back.out(2)'});
+      gsap.to('#check-path',{strokeDashoffset:0,duration:.6,delay:.25,ease:'power2.out'});
+      confettiBurst();
+      window.AETHER_CALC?.celebrate();
+      window.AETHER_HERO?.celebrate();
+    },1700);
+  });
+  document.getElementById('success-close').addEventListener('click',close);
+})();
+
+/* ---------- 2D confetti ---------- */
+const cCanvas=document.getElementById('confetti-canvas'),ctx=cCanvas.getContext('2d');
+function sizeConfetti(){cCanvas.width=innerWidth;cCanvas.height=innerHeight;}
+sizeConfetti();addEventListener('resize',sizeConfetti);
+let confs=[];
+function confettiBurst(){
+  const colors=['#00F0FF','#2BE6A8','#FF9F1C','#F5F8FF'];
+  for(let i=0;i<160;i++){
+    confs.push({x:innerWidth/2,y:innerHeight*.42,
+      vx:(Math.random()-.5)*16,vy:-6-Math.random()*10,
+      s:4+Math.random()*5,r:Math.random()*Math.PI,vr:(Math.random()-.5)*.3,
+      c:colors[i%4],life:1});
+  }
+  if(!confettiRunning)confettiTick();
+}
+let confettiRunning=false;
+function confettiTick(){
+  confettiRunning=true;
+  ctx.clearRect(0,0,cCanvas.width,cCanvas.height);
+  confs.forEach(p=>{
+    p.vy+=.35;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life-=.008;
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
+    ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.c;
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore();
+  });
+  confs=confs.filter(p=>p.life>0&&p.y<innerHeight+40);
+  if(confs.length){requestAnimationFrame(confettiTick);}
+  else{confettiRunning=false;ctx.clearRect(0,0,cCanvas.width,cCanvas.height);}
+}
+
+/* refresh triggers once fonts/layout settle */
+addEventListener('load',()=>setTimeout(()=>ScrollTrigger.refresh(),400));
+</script>
+</body>
+</html>
